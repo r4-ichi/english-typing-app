@@ -268,6 +268,208 @@
   text-align: center;
 }
 
+/* セット選択バー & インポートパネル */
+.start-set-toolbar {
+  margin-top: 0.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.start-set-select {
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  padding: 0.38rem 0.75rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 100%;
+}
+
+.start-set-select:focus {
+  outline: none;
+  border-color: var(--char-caret);
+}
+
+.btn-delete-set:hover {
+  border-color: #ef4444;
+  color: #ef4444;
+}
+
+.import-panel {
+  width: 100%;
+  max-width: 780px;
+  background-color: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  text-align: left;
+}
+
+.import-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.import-panel-header h3 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.2rem;
+}
+
+.import-panel-header p {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.import-dropzone {
+  border: 2px dashed var(--border-subtle);
+  border-radius: 10px;
+  padding: 1.1rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  text-align: center;
+  background-color: var(--bg-card);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.import-dropzone:hover,
+.import-dropzone.is-dragging {
+  border-color: var(--char-caret);
+  background-color: var(--char-target-bg);
+}
+
+.dropzone-main {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.dropzone-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.import-error-msg {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--char-incorrect);
+  background-color: rgba(220, 38, 38, 0.1);
+  border: 1px solid rgba(220, 38, 38, 0.28);
+  border-radius: 7px;
+  padding: 0.5rem 0.75rem;
+}
+
+.import-warning-msg {
+  font-size: 0.76rem;
+  color: #d97706;
+  background-color: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: 7px;
+  padding: 0.45rem 0.7rem;
+}
+
+[data-theme="slate"] .import-warning-msg {
+  color: #fbbf24;
+}
+
+.import-preview-box {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.import-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.import-title-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  flex: 1;
+  min-width: 220px;
+}
+
+.import-title-input {
+  flex: 1;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.84rem;
+}
+
+.import-title-input:focus {
+  outline: none;
+  border-color: var(--char-caret);
+}
+
+.import-preview-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.import-preview-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.preview-word {
+  font-family: var(--font-mono);
+}
+
+.preview-readings {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.preview-more {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.import-panel-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.55rem;
+}
+
 /* ==========================================================================
    タイピングステージカード（単一行・1行特化設計）
    ========================================================================== */

@@ -270,6 +270,110 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
       },
     ],
   },
+  {
+    id: "toeic-f2-4",
+    genre: "toeic",
+    tabMode: "func2",
+    title: "会議・スケジュール頻出",
+    category: "TOEIC / 単語",
+    description: "会議調整や日程連絡でよく使う基本ビジネス英単語セット",
+    sentences: [
+      {
+        text: "schedule",
+        translation: "予定・スケジュール",
+        partOfSpeech: "noun",
+        readings: ["よてい", "すけじゅーる"],
+      },
+      {
+        text: "schedule",
+        translation: "予定を組む",
+        partOfSpeech: "verb",
+        readings: ["よていをくむ", "よていする"],
+      },
+      {
+        text: "confirm",
+        translation: "確認する・確定する",
+        partOfSpeech: "verb",
+        readings: ["かくにんする", "かくていする"],
+      },
+      {
+        text: "agenda",
+        translation: "議題",
+        partOfSpeech: "noun",
+        readings: ["ぎだい"],
+      },
+      {
+        text: "postpone",
+        translation: "延期する",
+        partOfSpeech: "verb",
+        readings: ["えんきする"],
+      },
+      {
+        text: "venue",
+        translation: "会場・開催地",
+        partOfSpeech: "noun",
+        readings: ["かいじょう", "かいさいち"],
+      },
+      {
+        text: "available",
+        translation: "利用可能な・手が空いている",
+        partOfSpeech: "adjective",
+        readings: ["りようかのう", "りようかのうな", "あいている"],
+      },
+    ],
+  },
+  {
+    id: "toeic-f2-5",
+    genre: "toeic",
+    tabMode: "func2",
+    title: "契約・業務・顧客対応",
+    category: "TOEIC / 単語",
+    description: "契約・注文・配送・問い合わせでよく使う基本ビジネス英単語セット",
+    sentences: [
+      {
+        text: "contract",
+        translation: "契約・契約書",
+        partOfSpeech: "noun",
+        readings: ["けいやく", "けいやくしょ"],
+      },
+      {
+        text: "order",
+        translation: "注文・順序",
+        partOfSpeech: "noun",
+        readings: ["ちゅうもん", "じゅんじょ"],
+      },
+      {
+        text: "order",
+        translation: "注文する・命じる",
+        partOfSpeech: "verb",
+        readings: ["ちゅうもんする", "めいじる"],
+      },
+      {
+        text: "invoice",
+        translation: "請求書",
+        partOfSpeech: "noun",
+        readings: ["せいきゅうしょ"],
+      },
+      {
+        text: "estimate",
+        translation: "見積もり",
+        partOfSpeech: "noun",
+        readings: ["みつもり"],
+      },
+      {
+        text: "shipment",
+        translation: "発送・出荷",
+        partOfSpeech: "noun",
+        readings: ["はっそう", "しゅっか"],
+      },
+      {
+        text: "inquiry",
+        translation: "問い合わせ",
+        partOfSpeech: "noun",
+        readings: ["といあわせ"],
+      },
+    ],
+  },
 
   // ==========================================================================
   // TOEIC ジャンル - 機能3: 熟語 (Business Phrases - テスト用基本熟語)
@@ -351,6 +455,46 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
         text: "look for",
         translation: "〜を探す",
         readings: ["さがす"],
+      },
+    ],
+  },
+  {
+    id: "toeic-f3-3",
+    genre: "toeic",
+    tabMode: "func3",
+    title: "ビジネスメール頻出",
+    category: "TOEIC / 熟語",
+    description: "ビジネスメールや業務連絡でよく使う定型表現セット",
+    sentences: [
+      {
+        text: "in charge of",
+        translation: "〜を担当して",
+        readings: ["たんとうして", "たんとう"],
+      },
+      {
+        text: "look forward to",
+        translation: "〜を楽しみに待つ",
+        readings: ["たのしみにまつ", "たのしみにする"],
+      },
+      {
+        text: "as soon as possible",
+        translation: "できるだけ早く",
+        readings: ["できるだけはやく", "なるべくはやく"],
+      },
+      {
+        text: "prior to",
+        translation: "〜より前に",
+        readings: ["よりまえに", "まえに"],
+      },
+      {
+        text: "on behalf of",
+        translation: "〜を代表して",
+        readings: ["だいひょうして", "かわって"],
+      },
+      {
+        text: "ahead of schedule",
+        translation: "予定より早く",
+        readings: ["よていよりはやく", "まえだおし"],
       },
     ],
   },

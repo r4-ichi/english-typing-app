@@ -36,11 +36,17 @@ alias dev-tauri := dev-desktop
 # Docker 起動・運用 (Dockerfile.app + compose.yaml)
 # ------------------------------------------------------------------------------
 
-# Docker で開発サーバーを起動 (HMR対応 / ホスト側は 127.0.0.1:1420 のみ公開)
+# Docker で開発サーバーを既存イメージから起動 (オフライン可 / 127.0.0.1:1420 のみ公開)
 docker-up:
-    docker compose up --build
+    docker compose up
 
 alias up := docker-up
+
+# Docker イメージを再ビルドして開発サーバーを起動 (初回・依存変更時)
+docker-up-build:
+    docker compose up --build
+
+alias up-build := docker-up-build
 
 # Docker コンテナを停止・削除
 docker-down:

@@ -9,9 +9,11 @@ import process from "node:process";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isDocker = process.env.DOCKER_CONTAINER === "true";
 const serverHost = isDocker ? "0.0.0.0" : "127.0.0.1";
+const basePath = process.env.VITE_BASE_PATH || "/";
 
 // https://vite.dev/config/
 export default defineConfig(() => ({
+  base: basePath,
   plugins: [yaml(), react()],
 
   resolve: {
