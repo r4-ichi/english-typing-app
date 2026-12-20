@@ -1,9 +1,13 @@
-export type TypingGenre = "toeic" | "linux";
+export type TypingGenre = "toeic" | "linux" | "toeic-recall";
+export type SelectableTypingGenre = "toeic" | "linux";
 export type TypingTabMode = "func1" | "func2" | "func3" | "func4";
+export type TranslationDirection = "en-to-ja" | "ja-to-en";
 
 export interface PracticalSentence {
   text: string;
   translation: string;
+  /** 英和モード（英語→日本語ローマ字打鍵）の正解かな候補（先頭が代表候補、2つ目以降は別解） */
+  readings?: string[];
 }
 
 export interface PracticalText {
@@ -102,13 +106,41 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     category: "TOEIC / 単語",
     description: "日程調整や社内会議で頻出する重要ビジネス英単語",
     sentences: [
-      { text: "schedule", translation: "schedule（予定・スケジュールを組む）" },
-      { text: "postpone", translation: "postpone（延期する）" },
-      { text: "confirm", translation: "confirm（確認する・確定する）" },
-      { text: "agenda", translation: "agenda（議題・協議事項）" },
-      { text: "attendee", translation: "attendee（出席者・参加者）" },
-      { text: "mandatory", translation: "mandatory（義務的な・必須の）" },
-      { text: "venue", translation: "venue（開催地・会場）" },
+      {
+        text: "schedule",
+        translation: "予定・スケジュールを組む",
+        readings: ["よてい", "すけじゅーる", "すけじゅーるをくむ", "よていをくむ"],
+      },
+      {
+        text: "postpone",
+        translation: "延期する",
+        readings: ["えんきする", "えんき"],
+      },
+      {
+        text: "confirm",
+        translation: "確認する・確定する",
+        readings: ["かくにんする", "かくていする", "かくにん", "かくてい"],
+      },
+      {
+        text: "agenda",
+        translation: "議題・協議事項",
+        readings: ["ぎだい", "きょうぎじこう"],
+      },
+      {
+        text: "attendee",
+        translation: "出席者・参加者",
+        readings: ["しゅっせきしゃ", "さんかしゃ"],
+      },
+      {
+        text: "mandatory",
+        translation: "義務的な・必須の",
+        readings: ["ひっす", "ひっすの", "ぎむてき", "ぎむてきな"],
+      },
+      {
+        text: "venue",
+        translation: "開催地・会場",
+        readings: ["かいじょう", "かいさいち"],
+      },
     ],
   },
   {
@@ -119,13 +151,41 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     category: "TOEIC / 単語",
     description: "見積もり・請求・四半期業績レポートで頻出する英単語",
     sentences: [
-      { text: "contract", translation: "contract（契約・契約書）" },
-      { text: "negotiation", translation: "negotiation（交渉・折衝）" },
-      { text: "invoice", translation: "invoice（請求書・送り状）" },
-      { text: "reimbursement", translation: "reimbursement（払い戻し・精算）" },
-      { text: "estimate", translation: "estimate（見積もり・見積もる）" },
-      { text: "quarterly", translation: "quarterly（四半期ごとの）" },
-      { text: "revenue", translation: "revenue（収益・歳入）" },
+      {
+        text: "contract",
+        translation: "契約・契約書",
+        readings: ["けいやく", "けいやくしょ"],
+      },
+      {
+        text: "negotiation",
+        translation: "交渉・折衝",
+        readings: ["こうしょう", "せっしょう"],
+      },
+      {
+        text: "invoice",
+        translation: "請求書・送り状",
+        readings: ["せいきゅうしょ", "おくりじょう"],
+      },
+      {
+        text: "reimbursement",
+        translation: "払い戻し・精算",
+        readings: ["はらいもどし", "せいさん"],
+      },
+      {
+        text: "estimate",
+        translation: "見積もり・見積もる",
+        readings: ["みつもり", "みつもる"],
+      },
+      {
+        text: "quarterly",
+        translation: "四半期ごとの",
+        readings: ["しはんきごとの", "しはんきごと", "しはんき"],
+      },
+      {
+        text: "revenue",
+        translation: "収益・歳入",
+        readings: ["しゅうえき", "さいにゅう"],
+      },
     ],
   },
   {
@@ -136,13 +196,41 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     category: "TOEIC / 単語",
     description: "商品の配送・在庫管理・問い合わせ対応に関する重要単語",
     sentences: [
-      { text: "shipment", translation: "shipment（発送・出荷品）" },
-      { text: "inventory", translation: "inventory（在庫・棚卸し）" },
-      { text: "replacement", translation: "replacement（代替品・交換）" },
-      { text: "warranty", translation: "warranty（保証・保証書）" },
-      { text: "defective", translation: "defective（欠陥のある・不良の）" },
-      { text: "warehouse", translation: "warehouse（倉庫・貯蔵所）" },
-      { text: "inquiry", translation: "inquiry（問い合わせ・調査）" },
+      {
+        text: "shipment",
+        translation: "発送・出荷品",
+        readings: ["はっそう", "しゅっか", "しゅっかひん"],
+      },
+      {
+        text: "inventory",
+        translation: "在庫・棚卸し",
+        readings: ["ざいこ", "たなおろし"],
+      },
+      {
+        text: "replacement",
+        translation: "代替品・交換",
+        readings: ["だいたいひん", "こうかん", "かわり"],
+      },
+      {
+        text: "warranty",
+        translation: "保証・保証書",
+        readings: ["ほしょう", "ほしょうしょ"],
+      },
+      {
+        text: "defective",
+        translation: "欠陥のある・不良の",
+        readings: ["けっかんのある", "けっかん", "ふりょう", "ふりょうの"],
+      },
+      {
+        text: "warehouse",
+        translation: "倉庫・貯蔵所",
+        readings: ["そうこ", "ちょぞうじょ"],
+      },
+      {
+        text: "inquiry",
+        translation: "問い合わせ・調査",
+        readings: ["といあわせ", "ちょうさ"],
+      },
     ],
   },
 
@@ -157,13 +245,41 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     category: "TOEIC / 熟語",
     description: "Eメールや公式文書で頻繁に使われる前置詞句・定型表現",
     sentences: [
-      { text: "in charge of", translation: "〜を担当して・〜の責任者で" },
-      { text: "look forward to", translation: "〜を楽しみに待つ" },
-      { text: "as soon as possible", translation: "できるだけ早く" },
-      { text: "in accordance with", translation: "〜に従って・〜に準拠して" },
-      { text: "prior to", translation: "〜より前に・〜に先立って" },
-      { text: "on behalf of", translation: "〜を代表して・〜に代わって" },
-      { text: "take into account", translation: "〜を考慮に入れる" },
+      {
+        text: "in charge of",
+        translation: "〜を担当して・〜の責任者で",
+        readings: ["たんとうして", "たんとう", "せきにんしゃ", "せきにんしゃで"],
+      },
+      {
+        text: "look forward to",
+        translation: "〜を楽しみに待つ",
+        readings: ["たのしみにまつ", "たのしみにする", "たのしみ"],
+      },
+      {
+        text: "as soon as possible",
+        translation: "できるだけ早く",
+        readings: ["できるだけはやく", "なるべくはやく"],
+      },
+      {
+        text: "in accordance with",
+        translation: "〜に従って・〜に準拠して",
+        readings: ["したがって", "じゅんきょして", "じゅんきょ"],
+      },
+      {
+        text: "prior to",
+        translation: "〜より前に・〜に先立って",
+        readings: ["よりまえに", "まえに", "さきだって"],
+      },
+      {
+        text: "on behalf of",
+        translation: "〜を代表して・〜に代わって",
+        readings: ["だいひょうして", "かわって", "だいひょう"],
+      },
+      {
+        text: "take into account",
+        translation: "〜を考慮に入れる",
+        readings: ["こうりょにいれる", "こうりょする", "こうりょ"],
+      },
     ],
   },
   {
@@ -174,12 +290,36 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     category: "TOEIC / 熟語",
     description: "プロジェクト進行や取引条件の交渉で使われる熟語表現",
     sentences: [
-      { text: "ahead of schedule", translation: "予定より早く・前倒しで" },
-      { text: "reach an agreement", translation: "合意に達する" },
-      { text: "be subject to", translation: "〜の対象となる・〜次第である" },
-      { text: "comply with", translation: "（規則・法令などを）遵守する" },
-      { text: "in the meantime", translation: "その間に・当面は" },
-      { text: "keep track of", translation: "〜の動向を把握する・記録する" },
+      {
+        text: "ahead of schedule",
+        translation: "予定より早く・前倒しで",
+        readings: ["よていよりはやく", "まえだおしで", "まえだおし"],
+      },
+      {
+        text: "reach an agreement",
+        translation: "合意に達する",
+        readings: ["ごういにたっする", "ごういする", "ごうい"],
+      },
+      {
+        text: "be subject to",
+        translation: "〜の対象となる・〜次第である",
+        readings: ["たいしょうとなる", "しだいである", "たいしょう"],
+      },
+      {
+        text: "comply with",
+        translation: "（規則・法令などを）遵守する",
+        readings: ["じゅんしゅする", "じゅんしゅ", "したがう"],
+      },
+      {
+        text: "in the meantime",
+        translation: "その間に・当面は",
+        readings: ["そのあいだに", "とうめんは", "とうめん"],
+      },
+      {
+        text: "keep track of",
+        translation: "〜の動向を把握する・記録する",
+        readings: ["はあくする", "きろくする", "どうこうをはあくする"],
+      },
     ],
   },
 
@@ -374,13 +514,41 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     category: "Linux / 単語",
     description: "source/uv.md に登場するOS権限・パス解決・マウント関連の英単語",
     sentences: [
-      { text: "privileges", translation: "privileges（特権・権限）" },
-      { text: "ownership", translation: "ownership（所有権）" },
-      { text: "canonicalize", translation: "canonicalize（パスなどを正規化する）" },
-      { text: "traverse", translation: "traverse（ディレクトリ等を走査・横断する）" },
-      { text: "symlink", translation: "symlink（シンボリックリンク）" },
-      { text: "permission", translation: "permission（アクセス許可・パーミッション）" },
-      { text: "gateway", translation: "gateway（ゲートウェイ・接続口）" },
+      {
+        text: "privileges",
+        translation: "特権・権限",
+        readings: ["とっけん", "けんげん"],
+      },
+      {
+        text: "ownership",
+        translation: "所有権",
+        readings: ["しょゆうけん"],
+      },
+      {
+        text: "canonicalize",
+        translation: "パスなどを正規化する",
+        readings: ["せいきかする", "せいきか"],
+      },
+      {
+        text: "traverse",
+        translation: "ディレクトリ等を走査・横断する",
+        readings: ["そうさする", "そうさ", "おうだんする", "おうだん"],
+      },
+      {
+        text: "symlink",
+        translation: "シンボリックリンク",
+        readings: ["しんぼりっくりんく", "りんく"],
+      },
+      {
+        text: "permission",
+        translation: "アクセス許可・パーミッション",
+        readings: ["きょか", "あくせすきょか", "ぱーみっしょん", "けんげん"],
+      },
+      {
+        text: "gateway",
+        translation: "ゲートウェイ・接続口",
+        readings: ["げーとうぇい", "せつぞくぐち"],
+      },
     ],
   },
   {
@@ -391,13 +559,41 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     category: "Linux / 単語",
     description: "source/uv.md に登場する依存解決・バイナリ互換性関連の英単語",
     sentences: [
-      { text: "dependencies", translation: "dependencies（依存関係・依存パッケージ）" },
-      { text: "registry", translation: "registry（パッケージレジストリ）" },
-      { text: "unsatisfiable", translation: "unsatisfiable（要件を満たせない・解決不能な）" },
-      { text: "compatibility", translation: "compatibility（互換性）" },
-      { text: "firmware", translation: "firmware（ファームウェア）" },
-      { text: "calibration", translation: "calibration（キャリブレーション・較正）" },
-      { text: "downgrading", translation: "downgrading（ダウングレードすること）" },
+      {
+        text: "dependencies",
+        translation: "依存関係・依存パッケージ",
+        readings: ["いぞんかんけい", "いぞんぱっけーじ", "いぞん"],
+      },
+      {
+        text: "registry",
+        translation: "パッケージレジストリ",
+        readings: ["れじすとり", "ぱっけーじれじすとり"],
+      },
+      {
+        text: "unsatisfiable",
+        translation: "要件を満たせない・解決不能な",
+        readings: ["かいけつふのう", "かいけつふのうな", "みたせない"],
+      },
+      {
+        text: "compatibility",
+        translation: "互換性",
+        readings: ["ごかんせい"],
+      },
+      {
+        text: "firmware",
+        translation: "ファームウェア",
+        readings: ["ふぁーむうぇあ"],
+      },
+      {
+        text: "calibration",
+        translation: "キャリブレーション・較正",
+        readings: ["きゃりぶれーしょん", "こうせい"],
+      },
+      {
+        text: "downgrading",
+        translation: "ダウングレードすること",
+        readings: ["だうんぐれーど", "だうんぐれーどすること"],
+      },
     ],
   },
 
@@ -412,12 +608,36 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     category: "Linux / 熟語",
     description: "source/uv.md で使われている技術解説・トラブル解消の定型フレーズ",
     sentences: [
-      { text: "root privileges", translation: "root権限（管理者特権）" },
-      { text: "directory ownership", translation: "ディレクトリの所有権" },
-      { text: "setup roadblocks", translation: "セットアップ上の障壁・詰まりポイント" },
-      { text: "package registry", translation: "パッケージレジストリ" },
-      { text: "pre-built binary wheels", translation: "事前ビルド済みのバイナリwheel" },
-      { text: "compile manually from source", translation: "ソースから手動でコンパイルする" },
+      {
+        text: "root privileges",
+        translation: "root権限（管理者特権）",
+        readings: ["るーとけんげん", "かんりしゃとっけん", "かんりしゃけんげん"],
+      },
+      {
+        text: "directory ownership",
+        translation: "ディレクトリの所有権",
+        readings: ["でぃれくとりのしょゆうけん", "しょゆうけん"],
+      },
+      {
+        text: "setup roadblocks",
+        translation: "セットアップ上の障壁・詰まりポイント",
+        readings: ["しょうへき", "せっとあっぷじょうのしょうへき", "つまりぽいんと"],
+      },
+      {
+        text: "package registry",
+        translation: "パッケージレジストリ",
+        readings: ["ぱっけーじれじすとり", "れじすとり"],
+      },
+      {
+        text: "pre-built binary wheels",
+        translation: "事前ビルド済みのバイナリwheel",
+        readings: ["じぜんびるどずみ", "ばいなりほいーる", "じぜんびるど"],
+      },
+      {
+        text: "compile manually from source",
+        translation: "ソースから手動でコンパイルする",
+        readings: ["しゅどうでこんぱいるする", "そーすからこんぱいるする", "しゅどうこんぱいる"],
+      },
     ],
   },
   {
@@ -428,12 +648,36 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     category: "Linux / 熟語",
     description: "source/uv.md のコンテナ・マウントトラブル解消に関する英語表現",
     sentences: [
-      { text: "Device or resource busy", translation: "デバイスまたはリソースがビジー状態です" },
-      { text: "active storage mount point", translation: "アクティブなストレージマウントポイント" },
-      { text: "bind-mounting a volume", translation: "ボリュームをバインドマウントすること" },
-      { text: "move it out of the way", translation: "邪魔にならない場所へ退避させる" },
-      { text: "drops the filesystem handles", translation: "ファイルシステムのハンドルを解放する" },
-      { text: "without interference", translation: "干渉を受けることなく" },
+      {
+        text: "Device or resource busy",
+        translation: "デバイスまたはリソースがビジー状態です",
+        readings: ["びじーじょうたい", "びじー", "りそーすがびじー"],
+      },
+      {
+        text: "active storage mount point",
+        translation: "アクティブなストレージマウントポイント",
+        readings: ["まうんとぽいんと", "すとれーじまうんとぽいんと"],
+      },
+      {
+        text: "bind-mounting a volume",
+        translation: "ボリュームをバインドマウントすること",
+        readings: ["ばいんどまうんと", "ぼりゅーむをばいんどまうんと"],
+      },
+      {
+        text: "move it out of the way",
+        translation: "邪魔にならない場所へ退避させる",
+        readings: ["たいひさせる", "たいひ", "じゃまにならないばしょへたいひさせる"],
+      },
+      {
+        text: "drops the filesystem handles",
+        translation: "ファイルシステムのハンドルを解放する",
+        readings: ["はんどるをかいほうする", "かいほうする"],
+      },
+      {
+        text: "without interference",
+        translation: "干渉を受けることなく",
+        readings: ["かんしょうをうけることなく", "かんしょうなしに", "かんしょうなく"],
+      },
     ],
   },
 

@@ -1,10 +1,14 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import {
   PRACTICAL_TEXTS,
+  TranslationDirection,
   TypingGenre,
   TypingTabMode,
 } from "../data/practicalTexts";
-import { resolveLongestValid, resolveRomaji, defaultRomaji } from "../utils/romaji";
+import {
+  matchMultiRomajiSubmit,
+  romajiToHiraganaPreview,
+} from "../utils/romaji";
 import "./LongTextTyping.css";
 
 export interface UserGoals {
@@ -18,6 +22,7 @@ export interface SessionRecord {
   timestamp: string;
   genre: TypingGenre;
   tabMode: TypingTabMode;
+  direction?: TranslationDirection;
   modeLabel: string;
   title: string;
   firstTryAccuracy: number;
@@ -25,6 +30,7 @@ export interface SessionRecord {
   wpm: number;
   keystrokes: number;
   mistakes: number;
+  backspaces?: number;
 }
 
 interface LongTextTypingProps {
@@ -35,6 +41,8 @@ interface LongTextTypingProps {
   sessions?: SessionRecord[];
   onSessionComplete?: (record: SessionRecord) => void;
 }
+
+type TypingPhase = "start" | "playing" | "completed";
 
 function getRandomTextIndex(length: number, previousIndex?: number): number {
   if (length <= 1) return 0;
@@ -54,166 +62,320 @@ const DEFAULT_GOALS: UserGoals = {
 
 const TAB_MODE_LABELS: Record<
   TypingTabMode,
-  { modeTag: string }
+  { fieldName: string; modeTag: string }
 > = {
-  func1: { modeTag: "機能1 (日本語)" },
-  func2: { modeTag: "機能2 (単語)" },
-  func3: { modeTag: "機能3 (熟語)" },
-  func4: { modeTag: "機能4 (実践文)" },
+  func1: { fieldName: "日本語", modeTag: "日本語" },
+  func2: { fieldName: "単語", modeTag: "単語" },
+  func3: { fieldName: "熟語", modeTag: "熟語" },
+  func4: { fieldName: "実践文", modeTag: "実践文" },
 };
+
+const DIRECTION_META: Record<
+  TranslationDirection,
+  {
+    short: string;
+    title: string;
+    badge: string;
+    description: string;
+    samplePrompt: string;
+    sampleAnswer: string;
+  }
+> = {
+  "en-to-ja": {
+    short: "英和",
+    title: "英和（英語 → 日本語）",
+    badge: "英和 (英語)",
+    description:
+      "英語のみ表示されます。対応する日本語の意味をローマ字で入力し、Enter で提出します。",
+    samplePrompt: "schedule",
+    sampleAnswer: "よてい (yotei) + Enter",
+  },
+  "ja-to-en": {
+    short: "和英",
+    title: "和英（日本語 → 英語）",
+    badge: "和英 (日本語)",
+    description:
+      "日本語の意味のみ表示されます。伏せ字（_）の英語を自力で入力し、Enter で提出します。",
+    samplePrompt: "予定・スケジュールを組む",
+    sampleAnswer: "schedule + Enter",
+  },
+};
+
+function getGenreDisplayName(genre: TypingGenre): string {
+  switch (genre) {
+    case "toeic":
+      return "TOEIC";
+    case "linux":
+      return "Linux";
+    case "toeic-recall":
+      return "TOEIC";
+    default:
+      return genre;
+  }
+}
 
 export function LongTextTyping({
   isActive,
   genre = "toeic",
-  tabMode = "func4",
+  tabMode = "func2",
   goals = DEFAULT_GOALS,
   sessions = [],
   onSessionComplete,
 }: LongTextTypingProps) {
+  const [phase, setPhase] = useState<TypingPhase>("start");
+  const [direction, setDirection] = useState<TranslationDirection>("en-to-ja");
   const [selectedTextIdx, setSelectedTextIdx] = useState<number>(0);
-  const [userInput, setUserInput] = useState<string>("");
-  const [isCompleted, setIsCompleted] = useState<boolean>(false);
 
-  // 打鍵メトリクス
+  // 1問ごとの回答状態
+  const [currentItemIdx, setCurrentItemIdx] = useState<number>(0);
+  const [currentInput, setCurrentInput] = useState<string>("");
+  const [submitFeedback, setSubmitFeedback] = useState<"idle" | "wrong">("idle");
+  const [itemHadWrongSubmit, setItemHadWrongSubmit] = useState<boolean>(false);
+  const [hintRevealed, setHintRevealed] = useState<boolean>(false);
+
+  // 打鍵・提出・Backspace 分離計測メトリクス
   const [startTime, setStartTime] = useState<number | null>(null);
   const [endTime, setEndTime] = useState<number | null>(null);
   const [keystrokes, setKeystrokes] = useState<number>(0);
-  const [mistakes, setMistakes] = useState<number>(0);
+  const [backspaceCount, setBackspaceCount] = useState<number>(0);
+  const [wrongSubmitCount, setWrongSubmitCount] = useState<number>(0);
+  const [totalSubmitCount, setTotalSubmitCount] = useState<number>(0);
+  const [firstTryClearCount, setFirstTryClearCount] = useState<number>(0);
   const [hasErrorFlash, setHasErrorFlash] = useState<boolean>(false);
 
-  // 1回でもミスした文字インデックスの記録（オレンジ文字表示 & 一発精度算出用）
-  const [missedIndices, setMissedIndices] = useState<Set<number>>(new Set());
-
-  // DOM参照（スクロール計算用）
+  // DOM参照（横スクロール計算用）
   const containerRef = useRef<HTMLDivElement>(null);
   const activeCharRef = useRef<HTMLSpanElement>(null);
   const [scrollTranslateX, setScrollTranslateX] = useState<number>(0);
   const errorTimeoutRef = useRef<number | null>(null);
 
-  // 現在のジャンル・タブに対応するテキスト一覧を抽出
+  // 現在のジャンル・分野（単語 / 熟語）に対応するセット一覧を抽出
   const filteredTexts = useMemo(() => {
+    const targetGenre = genre === "toeic-recall" ? "toeic" : genre;
     const matched = PRACTICAL_TEXTS.filter(
-      (t) => t.genre === genre && t.tabMode === tabMode
+      (t) => t.genre === targetGenre && t.tabMode === tabMode
     );
     return matched.length > 0 ? matched : PRACTICAL_TEXTS;
   }, [genre, tabMode]);
 
   const currentText = filteredTexts[selectedTextIdx] || filteredTexts[0];
   const sentences = currentText.sentences;
+  const currentSentence = sentences[currentItemIdx] || sentences[0];
   const tabMeta = TAB_MODE_LABELS[tabMode];
+  const directionMeta = DIRECTION_META[direction];
 
-  // 機能1（日本語）はかな文字列をローマ字の揺れ込みで判定する
-  const isJapanese = tabMode === "func1";
-  // 日本語は文同士をスペースで区切らない。英語（単語・熟語・実践文）は1つの半角スペースで区切る
-  const sentenceSeparator = isJapanese ? "" : " ";
+  const isEnToJa = direction === "en-to-ja";
 
-  // 連続モード用：文セグメント情報（各文の開始・終了位置をマッピング）
-  // ※日本語の場合は「かな文字位置」、英語の場合は「入力文字位置」
-  const sentenceSegments = useMemo(() => {
-    let offset = 0;
-    return sentences.map((s, idx) => {
-      const start = offset;
-      const end = start + s.text.length;
-      offset = end + sentenceSeparator.length;
-      return {
-        ...s,
-        start,
-        end,
-        index: idx,
-      };
-    });
-  }, [sentences, sentenceSeparator]);
+  // 英和モード入力中のリアルタイムかなプレビュー（正解は参照しない）
+  const kanaPreview = useMemo(() => {
+    if (!isEnToJa) return "";
+    return romajiToHiraganaPreview(currentInput);
+  }, [isEnToJa, currentInput]);
 
-  // 現在のタイピング対象となる元テキスト（日本語ならかな）の決定
-  const fullContinuousText = useMemo(() => {
-    return sentences.map((s) => s.text).join(sentenceSeparator);
-  }, [sentences, sentenceSeparator]);
-
-  const sourceText = fullContinuousText;
-
-  // 日本語：入力済み文字列に合わせてローマ字表記を動的に解決
-  const romajiState = useMemo(() => {
-    if (!isJapanese) return null;
-    return resolveLongestValid(sourceText, userInput);
-  }, [isJapanese, sourceText, userInput]);
-
-  // 実際に打鍵するテキスト（日本語は動的ローマ字、英語はそのまま）
-  const targetText = romajiState ? romajiState.romaji : sourceText;
-
-  const totalTargetChars = useMemo(() => {
-    if (isJapanese) {
-      return sentences.reduce((sum, s) => sum + defaultRomaji(s.text).length, 0);
+  // 現在の問題のヒント文言
+  const hintContent = useMemo(() => {
+    if (!currentSentence) return "";
+    if (isEnToJa) {
+      const readings = currentSentence.readings ?? [];
+      const primary = readings[0];
+      const alts = readings.slice(1, 3);
+      if (primary) {
+        const altSuffix = alts.length > 0 ? ` / 別解: ${alts.join("・")}` : "";
+        return `${primary}（${currentSentence.translation}）${altSuffix}`;
+      }
+      return currentSentence.translation;
     }
-    return sentences.reduce((sum, s) => sum + s.text.length, 0);
-  }, [isJapanese, sentences]);
+    return currentSentence.text;
+  }, [currentSentence, isEnToJa]);
 
-  // 現在対応する日本語訳の決定
-  const { currentDisplayTranslation, currentDisplayKana } =
-    useMemo(() => {
-      const pos = romajiState ? romajiState.consumedKana : userInput.length;
-      const seg =
-        sentenceSegments.find((s) =>
-          isJapanese ? pos >= s.start && pos < s.end : pos >= s.start && pos <= s.end
-        ) || sentenceSegments[sentenceSegments.length - 1];
-      return {
-        currentDisplayTranslation: seg ? seg.translation : "",
-        currentDisplayKana: seg ? seg.text : "",
-      };
-    }, [
-      sentences,
-      sentenceSegments,
-      userInput.length,
-      romajiState,
-      isJapanese,
-    ]);
-
-  // リセット処理
-  const resetSession = useCallback(() => {
-    setUserInput("");
-    setIsCompleted(false);
+  // プレイ状態の初期化
+  const resetPlayingState = useCallback(() => {
+    setCurrentItemIdx(0);
+    setCurrentInput("");
+    setSubmitFeedback("idle");
+    setItemHadWrongSubmit(false);
+    setHintRevealed(false);
     setStartTime(null);
     setEndTime(null);
     setKeystrokes(0);
-    setMistakes(0);
-    setMissedIndices(new Set());
+    setBackspaceCount(0);
+    setWrongSubmitCount(0);
+    setTotalSubmitCount(0);
+    setFirstTryClearCount(0);
     setHasErrorFlash(false);
     setScrollTranslateX(0);
   }, []);
 
-  // ジャンルやタブが切り替わったら、対象範囲からランダムに選んでリセット
+  const triggerErrorFlash = useCallback(() => {
+    setHasErrorFlash(true);
+    if (errorTimeoutRef.current) clearTimeout(errorTimeoutRef.current);
+    errorTimeoutRef.current = window.setTimeout(() => {
+      setHasErrorFlash(false);
+    }, 240);
+  }, []);
+
+  // タイピング開始（開始画面からプレイへ / やり直し）
+  const startSession = useCallback(() => {
+    resetPlayingState();
+    setPhase("playing");
+  }, [resetPlayingState]);
+
+  // 開始画面へ戻る（英和・和英を切り替え直す）
+  const returnToStart = useCallback(() => {
+    resetPlayingState();
+    setPhase("start");
+  }, [resetPlayingState]);
+
+  // 開始画面で別セットへ切り替え
+  const handleShuffleSetOnStart = useCallback(() => {
+    setSelectedTextIdx((prev) => getRandomTextIndex(filteredTexts.length, prev));
+  }, [filteredTexts.length]);
+
+  // 完了画面から次のセットへ移動してそのまま開始
+  const handleNextText = useCallback(() => {
+    const nextIdx = getRandomTextIndex(filteredTexts.length, selectedTextIdx);
+    setSelectedTextIdx(nextIdx);
+    resetPlayingState();
+    setPhase("playing");
+  }, [selectedTextIdx, filteredTexts.length, resetPlayingState]);
+
+  // ジャンルや分野（単語 / 熟語）が切り替わったらセットを再抽選し、開始画面へ戻る
   useEffect(() => {
     setSelectedTextIdx((previousIndex) =>
       getRandomTextIndex(filteredTexts.length, previousIndex)
     );
-    resetSession();
-  }, [genre, tabMode, filteredTexts.length, resetSession]);
+    resetPlayingState();
+    setPhase("start");
+  }, [genre, tabMode, filteredTexts.length, resetPlayingState]);
 
-  // 次のテキストへランダムに移動
-  const handleNextText = useCallback(() => {
-    const nextIdx = getRandomTextIndex(filteredTexts.length, selectedTextIdx);
-    setSelectedTextIdx(nextIdx);
-    resetSession();
-  }, [selectedTextIdx, filteredTexts.length, resetSession]);
-
-  // 1文字打つごとにテキスト位置をスライドさせ、右から生えてくる計算
+  // 1文字打つごとにアクティブカーソル位置を滑らかに追従
   useEffect(() => {
-    if (!containerRef.current) return;
+    if (phase !== "playing" || !containerRef.current) return;
     const containerWidth = containerRef.current.clientWidth;
-    // 打鍵カーソルの固定位置（コンテナ左から約 28% の位置）
     const fixedCursorX = Math.max(120, Math.min(260, containerWidth * 0.28));
 
     if (activeCharRef.current) {
       const charLeft = activeCharRef.current.offsetLeft;
-      // カーソル文字が常に fixedCursorX に来るようにトラックを左にずらす
-      const targetTranslate = fixedCursorX - charLeft;
-      setScrollTranslateX(targetTranslate);
-    } else if (userInput.length === 0) {
-      // 開始時は先頭文字が fixedCursorX に位置する
+      setScrollTranslateX(fixedCursorX - charLeft);
+    } else {
       setScrollTranslateX(fixedCursorX);
     }
-  }, [userInput, targetText]);
+  }, [phase, currentInput, currentItemIdx, direction]);
 
-  // キーボードイベントハンドラ
+  // Enter 押下時の回答提出・正誤判定
+  const handleSubmitAnswer = useCallback(() => {
+    if (!currentSentence) return;
+
+    const trimmed = currentInput.trim();
+    if (trimmed.length === 0) {
+      triggerErrorFlash();
+      return;
+    }
+
+    const now = Date.now();
+    const effectiveStartTime = startTime === null ? now : startTime;
+    if (startTime === null) {
+      setStartTime(now);
+    }
+
+    const nextTotalSubmits = totalSubmitCount + 1;
+    setTotalSubmitCount(nextTotalSubmits);
+
+    let isCorrect = false;
+    if (isEnToJa) {
+      const readings =
+        currentSentence.readings && currentSentence.readings.length > 0
+          ? currentSentence.readings
+          : [currentSentence.translation];
+      isCorrect = matchMultiRomajiSubmit(readings, currentInput).matched;
+    } else {
+      isCorrect = trimmed === currentSentence.text.trim();
+    }
+
+    if (isCorrect) {
+      const nextFirstTryClear =
+        firstTryClearCount + (itemHadWrongSubmit ? 0 : 1);
+      setFirstTryClearCount(nextFirstTryClear);
+
+      if (currentItemIdx + 1 >= sentences.length) {
+        // 全問クリア：完了画面へ遷移＆セッション記録
+        const finishNow = Date.now();
+        setEndTime(finishNow);
+        setPhase("completed");
+
+        if (onSessionComplete) {
+          const durSec = Math.max(1, (finishNow - effectiveStartTime) / 1000);
+          const calcWpm = Math.round(keystrokes / 5 / (durSec / 60));
+          const calcFirstTryAcc =
+            sentences.length > 0
+              ? Math.round((nextFirstTryClear / sentences.length) * 100)
+              : 100;
+          const calcNormalAcc =
+            nextTotalSubmits > 0
+              ? Math.max(
+                  0,
+                  Math.min(
+                    100,
+                    Math.round((sentences.length / nextTotalSubmits) * 100)
+                  )
+                )
+              : 100;
+
+          onSessionComplete({
+            id: `${Date.now()}`,
+            timestamp: "たった今",
+            genre,
+            tabMode,
+            direction,
+            modeLabel: `${tabMeta.fieldName} (${directionMeta.short})`,
+            title: currentText.title,
+            firstTryAccuracy: calcFirstTryAcc,
+            normalAccuracy: calcNormalAcc,
+            wpm: calcWpm,
+            keystrokes,
+            mistakes: wrongSubmitCount,
+            backspaces: backspaceCount,
+          });
+        }
+      } else {
+        // 次の問題へ進む
+        setCurrentItemIdx((prev) => prev + 1);
+        setCurrentInput("");
+        setSubmitFeedback("idle");
+        setItemHadWrongSubmit(false);
+        setHintRevealed(false);
+      }
+    } else {
+      // 誤提出：提出ミスを加算（Backspace 編集回数とは分離）
+      setWrongSubmitCount((prev) => prev + 1);
+      setItemHadWrongSubmit(true);
+      setSubmitFeedback("wrong");
+      triggerErrorFlash();
+    }
+  }, [
+    currentSentence,
+    currentInput,
+    triggerErrorFlash,
+    startTime,
+    totalSubmitCount,
+    isEnToJa,
+    firstTryClearCount,
+    itemHadWrongSubmit,
+    currentItemIdx,
+    sentences.length,
+    onSessionComplete,
+    keystrokes,
+    genre,
+    tabMode,
+    direction,
+    tabMeta.fieldName,
+    directionMeta.short,
+    currentText.title,
+    wrongSubmitCount,
+    backspaceCount,
+  ]);
+
+  // キーボードイベントハンドラ（開始画面 / プレイ中 / 完了画面）
   useEffect(() => {
     if (!isActive) return;
 
@@ -228,161 +390,98 @@ export function LongTextTyping({
         return;
       }
 
-      // 完了画面での操作
-      if (isCompleted) {
+      // 1. 開始画面での操作
+      if (phase === "start") {
+        if (e.key === "ArrowLeft" || e.key === "1") {
+          e.preventDefault();
+          setDirection("en-to-ja");
+        } else if (e.key === "ArrowRight" || e.key === "2") {
+          e.preventDefault();
+          setDirection("ja-to-en");
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          startSession();
+        }
+        return;
+      }
+
+      // 2. 完了画面での操作
+      if (phase === "completed") {
         if (e.key === "Enter") {
           e.preventDefault();
           handleNextText();
         } else if (e.key === "Escape") {
           e.preventDefault();
-          resetSession();
+          startSession();
         }
         return;
       }
 
-      // Escキーでやり直し
+      // 3. タイピング中の操作
       if (e.key === "Escape") {
         e.preventDefault();
-        resetSession();
+        startSession();
         return;
       }
 
-      // Backspaceキー処理（1文字削除 / Ctrl等で単語一括削除）
+      // Tab キーでヒントの表示/非表示をトグル
+      if (e.key === "Tab") {
+        e.preventDefault();
+        setHintRevealed((prev) => !prev);
+        return;
+      }
+
+      // Enter キーで回答提出・正誤判定
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleSubmitAnswer();
+        return;
+      }
+
+      // Backspace 処理（編集操作として提出ミスとは別にカウント・処理）
       if (e.key === "Backspace") {
         e.preventDefault();
-        setUserInput((prev) => {
-          if (!prev) return "";
-          if (e.ctrlKey || e.metaKey || e.altKey) {
-            const trimmed = prev.replace(/\s+$/, "");
-            const lastSpaceIdx = trimmed.lastIndexOf(" ");
-            return lastSpaceIdx === -1 ? "" : trimmed.slice(0, lastSpaceIdx + 1);
-          }
-          return prev.slice(0, -1);
-        });
+        if (currentInput.length > 0) {
+          setBackspaceCount((prev) => prev + 1);
+          setSubmitFeedback("idle");
+          setCurrentInput((prev) => {
+            if (!prev) return "";
+            if (e.ctrlKey || e.metaKey || e.altKey) {
+              if (!isEnToJa) {
+                const trimmed = prev.replace(/\s+$/, "");
+                const lastSpaceIdx = trimmed.lastIndexOf(" ");
+                return lastSpaceIdx === -1
+                  ? ""
+                  : trimmed.slice(0, lastSpaceIdx + 1);
+              }
+              return "";
+            }
+            return prev.slice(0, -1);
+          });
+        }
         return;
       }
 
-      // 修飾キー単体や制御キーは無視
+      // 修飾キー付きショートカットは無視
       if (e.ctrlKey || e.metaKey || e.altKey) {
         return;
       }
 
-      // 通常の1文字キー入力
+      // 通常の1文字入力（提出前なのでネタバレ判定はせずそのまま入力）
       if (e.key.length === 1) {
         if (e.key === " ") {
-          e.preventDefault(); // スクロール防止
+          e.preventDefault();
         }
 
         const now = Date.now();
-        const effectiveStartTime = startTime === null ? now : startTime;
         if (startTime === null) {
           setStartTime(now);
         }
 
-        const currentLength = userInput.length;
-        if (currentLength >= targetText.length) {
-          return;
-        }
-
-        const expectedChar = targetText[currentLength];
-
-        // 日本語（機能1）と英語（機能2〜4）の正誤判定
-        let isCorrectKey = false;
-        let isFinished = false;
-        let nextInput = userInput + e.key;
-
-        if (isJapanese) {
-          const testInput = userInput + e.key;
-          const resolved = resolveRomaji(sourceText, testInput);
-          isCorrectKey = resolved.valid;
-          nextInput = testInput;
-          isFinished =
-            resolved.valid &&
-            resolved.romaji === testInput &&
-            resolved.consumedKana >= sourceText.length;
-        } else {
-          isCorrectKey = e.key === expectedChar;
-          // 英語は打鍵した文字でそのまま1文字進み、文字数到達で完了
-          isFinished = nextInput.length === targetText.length;
-        }
-
-        const nextKeystrokes = keystrokes + 1;
-        setKeystrokes(nextKeystrokes);
-
-        let updatedMissedIndices = missedIndices;
-        let nextMistakes = mistakes;
-
-        if (!isCorrectKey) {
-          // タイプミス発生：
-          // 1. ミスカウント増加
-          // 2. この文字インデックスをミス履歴（オレンジ・一発精度判定用）に追加
-          // 3. 赤フラッシュアニメーション起動
-          // ※間違えたキーでもそのまま次の文字に進む
-          nextMistakes = mistakes + 1;
-          setMistakes(nextMistakes);
-          updatedMissedIndices = new Set(missedIndices);
-          updatedMissedIndices.add(currentLength);
-          setMissedIndices(updatedMissedIndices);
-
-          setHasErrorFlash(true);
-          if (errorTimeoutRef.current) clearTimeout(errorTimeoutRef.current);
-          errorTimeoutRef.current = window.setTimeout(() => {
-            setHasErrorFlash(false);
-          }, 240);
-        }
-
-        // 間違えたキーでもそのまま入力して次へ進める
-        setUserInput(nextInput);
-
-        // 完答チェック（最後まで文字数を打ち切ったときに完了）
-        if (isFinished) {
-          const finalizeCompletion = (totalUniqueMissed: number) => {
-            const finishNow = Date.now();
-            setEndTime(finishNow);
-            setIsCompleted(true);
-
-            if (onSessionComplete) {
-              const durSec = Math.max(1, (finishNow - effectiveStartTime) / 1000);
-              const calcWpm = Math.round(nextKeystrokes / 5 / (durSec / 60));
-              const calcNormalAcc =
-                nextKeystrokes > 0
-                  ? Math.max(
-                      0,
-                      Math.round(
-                        ((nextKeystrokes - nextMistakes) / nextKeystrokes) * 100
-                      )
-                    )
-                  : 100;
-              const calcFirstTryAcc =
-                totalTargetChars > 0
-                  ? Math.max(
-                      0,
-                      Math.round(
-                        ((totalTargetChars - totalUniqueMissed) /
-                          totalTargetChars) *
-                          100
-                      )
-                    )
-                  : 100;
-
-              onSessionComplete({
-                id: `${Date.now()}`,
-                timestamp: "たった今",
-                genre,
-                tabMode,
-                modeLabel: tabMeta.modeTag,
-                title: currentText.title,
-                firstTryAccuracy: calcFirstTryAcc,
-                normalAccuracy: calcNormalAcc,
-                wpm: calcWpm,
-                keystrokes: nextKeystrokes,
-                mistakes: nextMistakes,
-              });
-            }
-          };
-
-          finalizeCompletion(updatedMissedIndices.size);
-        }
+        const charToAppend = isEnToJa ? e.key.toLowerCase() : e.key;
+        setCurrentInput((prev) => prev + charToAppend);
+        setKeystrokes((prev) => prev + 1);
+        setSubmitFeedback("idle");
       }
     };
 
@@ -393,27 +492,16 @@ export function LongTextTyping({
     };
   }, [
     isActive,
-    isCompleted,
-    targetText,
-    sourceText,
-    isJapanese,
-    romajiState,
-    userInput,
-    startTime,
-    keystrokes,
-    mistakes,
-    missedIndices,
-    totalTargetChars,
-    genre,
-    tabMode,
-    tabMeta.modeTag,
-    currentText.title,
-    onSessionComplete,
-    resetSession,
+    phase,
+    startSession,
     handleNextText,
+    handleSubmitAnswer,
+    currentInput.length,
+    isEnToJa,
+    startTime,
   ]);
 
-  // 成績計算（一発精度 & 普通の精度 & WPM）
+  // 成績計算（一発精度・普通の精度・WPM）
   const durationSec = Math.max(
     1,
     ((endTime || Date.now()) - (startTime || Date.now())) / 1000
@@ -421,26 +509,20 @@ export function LongTextTyping({
   const durationMin = durationSec / 60;
   const wpm = startTime ? Math.round(keystrokes / 5 / durationMin) : 0;
 
-  // 普通の精度（総打鍵に対する正解打鍵率）
-  const normalAccuracy =
-    keystrokes > 0
-      ? Math.max(0, Math.round(((keystrokes - mistakes) / keystrokes) * 100))
+  const firstTryAccuracy =
+    sentences.length > 0
+      ? Math.round((firstTryClearCount / sentences.length) * 100)
       : 100;
 
-  // 一発精度（全ターゲット文字数のうち、1回もミスしなかった文字の割合）
-  const totalUniqueMissedChars = missedIndices.size;
-  const firstTryAccuracy =
-    totalTargetChars > 0
+  const normalAccuracy =
+    totalSubmitCount > 0
       ? Math.max(
           0,
-          Math.round(
-            ((totalTargetChars - totalUniqueMissedChars) / totalTargetChars) *
-              100
-          )
+          Math.min(100, Math.round((sentences.length / totalSubmitCount) * 100))
         )
       : 100;
 
-  // 結果画面用の WPM 推移データ（同じ機能の過去セッション + 今回の完了セッション）
+  // 結果画面用の WPM 推移データ（同じ分野の過去セッション + 今回の完了セッション）
   const completionWpmHistory = useMemo(() => {
     const matched = sessions.filter((s) => s.tabMode === tabMode);
     const sorted = [...matched].reverse();
@@ -493,43 +575,180 @@ export function LongTextTyping({
   }));
 
   const chartPathD = chartPoints
-    .map((pt, i) => `${i === 0 ? "M" : "L"} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
+    .map(
+      (pt, i) => `${i === 0 ? "M" : "L"} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`
+    )
     .join(" ");
 
   const chartAreaD =
     chartPoints.length > 0
       ? `${chartPathD} L ${chartPoints[chartPoints.length - 1].x.toFixed(1)} ${(
           padTop + plotH
-        ).toFixed(1)} L ${chartPoints[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`
+        ).toFixed(1)} L ${chartPoints[0].x.toFixed(1)} ${(
+          padTop + plotH
+        ).toFixed(1)} Z`
       : "";
+
+  // 和英モード用スロット配列の生成
+  const jaToEnSlots = useMemo(() => {
+    if (isEnToJa || !currentSentence) return [];
+    const expected = currentSentence.text;
+    const totalLen = Math.max(expected.length, currentInput.length);
+    return Array.from({ length: totalLen }, (_, index) => {
+      const expectedChar = expected[index];
+      const typedChar = currentInput[index];
+      const isTyped = index < currentInput.length;
+      const isCurrent = index === currentInput.length;
+      const isSpaceSlot = isTyped ? typedChar === " " : expectedChar === " ";
+
+      let charState = "char-untyped";
+      let displayChar = "_";
+      let isMasked = false;
+
+      if (isTyped) {
+        displayChar = typedChar;
+        if (submitFeedback === "wrong") {
+          charState =
+            typedChar === expectedChar ? "char-correct" : "char-incorrect";
+        } else {
+          charState = "char-draft";
+        }
+      } else if (expectedChar === " ") {
+        displayChar = " ";
+      } else {
+        displayChar = "_";
+        isMasked = true;
+      }
+
+      return {
+        index,
+        charState,
+        displayChar,
+        isMasked,
+        isSpaceSlot,
+        isCurrent,
+      };
+    });
+  }, [isEnToJa, currentSentence, currentInput, submitFeedback]);
 
   return (
     <div className={`longtext-container tab-mode-${tabMode}`}>
-      {/* メインタイピングステージ（目線の位置に合わせて上部に配置） */}
+      {/* メインステージカード */}
       <div
         className={`typing-stage-card single-line-stage ${
           hasErrorFlash ? "mistake-flash" : ""
         }`}
       >
-        {isCompleted ? (
+        {phase === "start" ? (
           /* ==========================================================
-             完了画面（左上に「結果」、上部にWPM推移グラフ、下部にメトリクス）
+             タイピング開始画面（英和 / 和英 モード選択）
+             ========================================================== */
+          <div className="typing-start-screen">
+            <div className="start-screen-header">
+              <div className="start-screen-badges">
+                <span className="start-field-badge">
+                  {getGenreDisplayName(genre)} / {tabMeta.fieldName}
+                </span>
+                <span className="start-count-badge">
+                  全 {sentences.length} 問
+                </span>
+              </div>
+              <h2 className="start-screen-title">{currentText.title}</h2>
+              <p className="start-screen-desc">{currentText.description}</p>
+            </div>
+
+            {/* 英和 / 和英 のモード選択カード */}
+            <div
+              className="start-mode-grid"
+              role="radiogroup"
+              aria-label="出題形式を選択"
+            >
+              {(["en-to-ja", "ja-to-en"] as TranslationDirection[]).map(
+                (dirKey) => {
+                  const meta = DIRECTION_META[dirKey];
+                  const isSelected = direction === dirKey;
+                  return (
+                    <button
+                      key={dirKey}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      className={`mode-select-card mode-${dirKey} ${
+                        isSelected ? "is-selected" : ""
+                      }`}
+                      onClick={() => setDirection(dirKey)}
+                    >
+                      <div className="mode-card-top">
+                        <span className={`mode-card-pill pill-${dirKey}`}>
+                          {meta.short}
+                        </span>
+                        {isSelected && (
+                          <span className="mode-selected-check">選択中 ✓</span>
+                        )}
+                      </div>
+                      <h3 className="mode-card-title">{meta.title}</h3>
+                      <p className="mode-card-desc">{meta.description}</p>
+                      <div className="mode-card-preview">
+                        <span className="preview-prompt">
+                          {meta.samplePrompt}
+                        </span>
+                        <span className="preview-arrow">→</span>
+                        <span className="preview-answer">
+                          {meta.sampleAnswer}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                }
+              )}
+            </div>
+
+            <div className="start-screen-actions">
+              {filteredTexts.length > 1 && (
+                <button
+                  type="button"
+                  className="btn-secondary-action"
+                  onClick={handleShuffleSetOnStart}
+                >
+                  🔀 別のセットに変更
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn-primary-action start-launch-btn"
+                onClick={startSession}
+              >
+                {directionMeta.short}モードでスタート (Enter) →
+              </button>
+            </div>
+
+            <div className="start-shortcut-hint">
+              ← / → キーで英和・和英を切替 ・ Enter で開始 ・ プレイ中は Enter
+              で提出 / Tab でヒント
+            </div>
+          </div>
+        ) : phase === "completed" ? (
+          /* ==========================================================
+             完了画面（結果・WPM推移グラフ・メトリクス）
              ========================================================== */
           <div className="completion-container">
-            {/* 左上に「結果」とだけ記述 */}
             <div className="completion-top-header">
               <h2 className="completion-title">結果</h2>
+              <span className={`completion-mode-pill pill-${direction}`}>
+                {tabMeta.fieldName} / {directionMeta.short}
+              </span>
             </div>
 
             {/* 上部：WPM の推移グラフ */}
             <div className="completion-chart-wrapper">
               <div className="completion-chart-header">
                 <span className="completion-chart-sub">
-                  WPM 打鍵速度の推移（{tabMeta.modeTag}）
+                  WPM 打鍵速度の推移（{tabMeta.fieldName}）
                 </span>
                 <span className="completion-chart-legend">
                   <span className="legend-dot current-dot" /> 今回: {wpm} WPM
-                  <span className="legend-line goal-line" /> 目標: {goals.wpm} WPM
+                  <span className="legend-line goal-line" /> 目標: {goals.wpm}{" "}
+                  WPM
                 </span>
               </div>
 
@@ -560,7 +779,6 @@ export function LongTextTyping({
                     </linearGradient>
                   </defs>
 
-                  {/* Y軸 目標ライン（破線） */}
                   <line
                     x1={padLeft}
                     y1={goalY}
@@ -580,12 +798,10 @@ export function LongTextTyping({
                     目標 {goals.wpm}
                   </text>
 
-                  {/* エリア塗りつぶし */}
                   {chartAreaD && (
                     <path d={chartAreaD} fill="url(#compWpmGrad)" />
                   )}
 
-                  {/* 実績折れ線 */}
                   <path
                     d={chartPathD}
                     fill="none"
@@ -595,7 +811,6 @@ export function LongTextTyping({
                     strokeLinejoin="round"
                   />
 
-                  {/* データポイント */}
                   {chartPoints.map((pt, i) => (
                     <g key={`pt-${i}`}>
                       {pt.isCurrent && (
@@ -612,14 +827,11 @@ export function LongTextTyping({
                         cy={pt.y}
                         r={pt.isCurrent ? 5.5 : 3.8}
                         fill={
-                          pt.isCurrent
-                            ? "var(--char-caret)"
-                            : "var(--bg-card)"
+                          pt.isCurrent ? "var(--char-caret)" : "var(--bg-card)"
                         }
                         stroke="var(--char-caret)"
                         strokeWidth="2"
                       />
-                      {/* ポイント上部のWPM数値 */}
                       <text
                         x={pt.x}
                         y={pt.y - 8}
@@ -630,7 +842,6 @@ export function LongTextTyping({
                       >
                         {pt.wpm}
                       </text>
-                      {/* X軸ラベル */}
                       <text
                         x={pt.x}
                         y={chartHeight - 6}
@@ -649,7 +860,7 @@ export function LongTextTyping({
 
             <div className="completion-metrics-grid">
               <div className="completion-metric-card">
-                <span className="comp-metric-label">一発精度 (First-Try)</span>
+                <span className="comp-metric-label">一発正解率 (First-Try)</span>
                 <span className="comp-metric-val highlight-acc">
                   {firstTryAccuracy}%
                 </span>
@@ -666,7 +877,7 @@ export function LongTextTyping({
               </div>
 
               <div className="completion-metric-card">
-                <span className="comp-metric-label">普通の精度 (Accuracy)</span>
+                <span className="comp-metric-label">提出正答率 (Accuracy)</span>
                 <span className="comp-metric-val">{normalAccuracy}%</span>
                 <span
                   className={`comp-goal-badge ${
@@ -693,12 +904,12 @@ export function LongTextTyping({
               </div>
 
               <div className="completion-metric-card">
-                <span className="comp-metric-label">打鍵 / ミス内訳</span>
+                <span className="comp-metric-label">打鍵 / 誤提出</span>
                 <span className="comp-metric-val">
-                  {keystrokes} <small>/ {mistakes}</small>
+                  {keystrokes} <small>/ {wrongSubmitCount}</small>
                 </span>
                 <span className="comp-goal-badge neutral">
-                  一発ミス箇所: {totalUniqueMissedChars}文字
+                  Backspace: {backspaceCount}回
                 </span>
               </div>
             </div>
@@ -707,7 +918,14 @@ export function LongTextTyping({
               <button
                 type="button"
                 className="btn-secondary-action"
-                onClick={resetSession}
+                onClick={returnToStart}
+              >
+                ← 開始画面に戻る
+              </button>
+              <button
+                type="button"
+                className="btn-secondary-action"
+                onClick={startSession}
               >
                 もう一度挑戦 (Esc)
               </button>
@@ -722,98 +940,198 @@ export function LongTextTyping({
           </div>
         ) : (
           /* ==========================================================
-             1行だけ・右からどんどん生えてくるストリームタイピングUI
+             タイピング中画面（1問ごとに入力 → Enter で提出）
              ========================================================== */
           <div className="single-stream-window">
-            {/* 上部：現在対応する日本語訳・意味表示 */}
-            <div className="stream-translation-banner">
-              <span className="translation-badge">
-                {tabMode === "func2" || tabMode === "func3" ? "意味" : "日本語"}
-              </span>
+            {/* 上部：お題バナー（英和は英語のみ / 和英は日本語のみ） */}
+            <div
+              className={`stream-translation-banner ${
+                isEnToJa ? "is-en-to-ja-mode" : "is-recall-mode"
+              }`}
+            >
+              <span className="translation-badge">{directionMeta.badge}</span>
               <span className="translation-text">
-                {currentDisplayTranslation || "..."}
-                {isJapanese && currentDisplayKana && (
-                  <span className="translation-kana">{currentDisplayKana}</span>
-                )}
+                {isEnToJa
+                  ? currentSentence?.text || "..."
+                  : currentSentence?.translation || "..."}
+              </span>
+              <span className="stream-progress-pill">
+                {currentItemIdx + 1} / {sentences.length}
               </span>
             </div>
 
-            {/* 中央：1行のみの横スクロールタイピングレーン */}
+            {/* ヒント表示バー（Tab またはヒントボタンでトグル） */}
+            {hintRevealed && (
+              <div className="stream-hint-bar" role="status">
+                <span className="hint-bar-label">💡 ヒント</span>
+                <span
+                  className={`hint-bar-text ${
+                    !isEnToJa ? "hint-text-mono" : ""
+                  }`}
+                >
+                  {hintContent}
+                </span>
+              </div>
+            )}
+
+            {/* 中央：1行入力レーン */}
             <div className="stream-conveyor-viewport" ref={containerRef}>
-              {/* 固定ターゲットガイド（打鍵ポイントの目印） */}
               <div className="fixed-target-guide" />
 
-              {/* スクロールする1行の文字列トラック */}
               <div
                 className="stream-text-track"
                 style={{
                   transform: `translateX(${scrollTranslateX}px)`,
                 }}
               >
-                {targetText.split("").map((char, index) => {
-                  const isCurrent = index === userInput.length;
-                  const wasOnceMissed = missedIndices.has(index);
-
-                  // 未入力状態（Backspaceで戻して消した状態を含む）は黒（char-untyped）
-                  let charState = "char-untyped";
-                  let isOrange = false;
-
-                  if (index < userInput.length) {
-                    const isCharMatch = userInput[index] === char;
-                    if (isCharMatch) {
-                      // 正しく入力された文字：過去にミスした履歴があればオレンジ、一発なら緑
-                      charState = "char-correct";
-                      isOrange = wasOnceMissed;
-                    } else {
-                      // 間違えた文字：たとえ過去にミスした文字（オレンジ）であっても、現在ミス中なので赤！
-                      charState = "char-incorrect";
-                      isOrange = false;
-                    }
-                  }
-
-                  return (
-                    <span
-                      key={index}
-                      ref={isCurrent ? activeCharRef : null}
-                      className={`typing-char ${charState} ${
-                        isOrange ? "char-once-missed" : ""
-                      } ${char === " " ? "char-space" : ""} ${
-                        isCurrent ? "char-active-target" : ""
-                      }`}
-                    >
-                      {isCurrent && <span className="target-char-caret" />}
-                      {char}
-                    </span>
-                  );
-                })}
-                {/* 末尾まで打鍵したときのカーソル */}
-                {userInput.length === targetText.length && (
-                  <span
-                    ref={activeCharRef}
-                    className="typing-char char-trailing-end"
-                  >
-                    <span className="target-char-caret" />
-                  </span>
+                {isEnToJa ? (
+                  <>
+                    {currentInput.length === 0 ? (
+                      <>
+                        <span
+                          ref={activeCharRef}
+                          className="typing-char char-untyped char-masked char-active-target"
+                        >
+                          <span className="target-char-caret" />_
+                        </span>
+                        <span className="typing-char char-untyped char-masked">
+                          _
+                        </span>
+                        <span className="typing-char char-untyped char-masked">
+                          _
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        {currentInput.split("").map((ch, idx) => (
+                          <span
+                            key={idx}
+                            className={`typing-char ${
+                              submitFeedback === "wrong"
+                                ? "char-incorrect"
+                                : "char-draft"
+                            } ${ch === " " ? "char-space" : ""}`}
+                          >
+                            {ch}
+                          </span>
+                        ))}
+                        <span
+                          ref={activeCharRef}
+                          className="typing-char char-trailing-end char-active-target"
+                        >
+                          <span className="target-char-caret" />
+                        </span>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {jaToEnSlots.map((slot) => (
+                      <span
+                        key={slot.index}
+                        ref={slot.isCurrent ? activeCharRef : null}
+                        className={`typing-char ${slot.charState} ${
+                          slot.isSpaceSlot ? "char-space" : ""
+                        } ${slot.isCurrent ? "char-active-target" : ""} ${
+                          slot.isMasked ? "char-masked" : ""
+                        }`}
+                      >
+                        {slot.isCurrent && (
+                          <span className="target-char-caret" />
+                        )}
+                        {slot.displayChar}
+                      </span>
+                    ))}
+                    {currentInput.length >= (currentSentence?.text.length || 0) && (
+                      <span
+                        ref={activeCharRef}
+                        className="typing-char char-trailing-end"
+                      >
+                        <span className="target-char-caret" />
+                      </span>
+                    )}
+                  </>
                 )}
               </div>
+            </div>
+
+            {/* 入力補助＆提出フィードバック行 */}
+            <div className="typing-sub-status-row">
+              {isEnToJa && (
+                <div className="en-ja-kana-preview">
+                  <span className="kana-preview-label">かな変換</span>
+                  <span
+                    className={`kana-preview-value ${
+                      !kanaPreview ? "is-empty" : ""
+                    }`}
+                  >
+                    {kanaPreview || "ローマ字で意味を入力して Enter で提出"}
+                  </span>
+                </div>
+              )}
+
+              {submitFeedback === "wrong" ? (
+                <div className="submit-feedback-banner" role="alert">
+                  {isEnToJa
+                    ? "不正解です — Backspace で修正して Enter で再提出（Tab でヒント）"
+                    : "一致しない文字があります — Backspace で修正して Enter で再提出（Tab でヒント）"}
+                </div>
+              ) : (
+                !isEnToJa && (
+                  <div className="submit-guide-note">
+                    入力したら <strong>Enter</strong> で提出（Backspace
+                    で修正 / Tab でヒント）
+                  </div>
+                )
+              )}
             </div>
           </div>
         )}
       </div>
 
-      {/* 最下部にはやり直し操作だけを表示 */}
-      <div className="longtext-top-bar longtext-bottom-bar">
-        <div className="longtext-top-actions">
-          <button
-            type="button"
-            className="btn-secondary-action"
-            onClick={resetSession}
-            title="最初からやり直す (Esc)"
-          >
-            ↻ 最初から
-          </button>
+      {/* 最下部コントロールバー（プレイ中のみ操作ボタンを表示） */}
+      {phase === "playing" && (
+        <div className="longtext-top-bar longtext-bottom-bar">
+          <div className="longtext-top-actions">
+            <button
+              type="button"
+              className="btn-secondary-action"
+              onClick={returnToStart}
+              title="開始画面に戻って英和/和英を切り替え"
+            >
+              ← 開始画面に戻る
+            </button>
+            <button
+              type="button"
+              className={`btn-secondary-action ${
+                hintRevealed ? "is-hint-active" : ""
+              }`}
+              onClick={() => setHintRevealed((prev) => !prev)}
+              title="現在問題のヒントを表示/非表示 (Tab)"
+            >
+              💡 {hintRevealed ? "ヒントを隠す" : "ヒント"} (Tab)
+            </button>
+            <button
+              type="button"
+              className="btn-secondary-action"
+              onClick={startSession}
+              title="最初からやり直す (Esc)"
+            >
+              ↻ 最初から
+            </button>
+          </div>
+
+          <div className="longtext-bottom-hints">
+            <button
+              type="button"
+              className="btn-primary-action btn-submit-inline"
+              onClick={handleSubmitAnswer}
+            >
+              提出 (Enter)
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -197,3 +197,135 @@ export function resolveLongestValid(
 export function defaultRomaji(kana: string): string {
   return defaultRomajiFrom(toHiragana(kana), 0);
 }
+
+export interface MultiRomajiMatchResult {
+  /** いずれかの正解かな候補と完全一致したか */
+  matched: boolean;
+  /** 一致したかな文字列（不一致時は null） */
+  matchedKana: string | null;
+}
+
+/**
+ * 英和モードの Enter 提出用：複数の正解かな候補に対してローマ字入力が完全一致するか判定する。
+ * - ローマ字の揺れ（si/shi, ti/chi, tu/tsu, nn/n 等）を許容
+ * - 語末が「ん」の単語については Enter 確定時の単体 n（例: kakunin）も許容
+ */
+export function matchMultiRomajiSubmit(
+  readings: string[],
+  typed: string
+): MultiRomajiMatchResult {
+  const normalized = typed.trim().toLowerCase();
+  if (!normalized) {
+    return { matched: false, matchedKana: null };
+  }
+
+  for (const kana of readings) {
+    const hira = toHiragana(kana);
+    const direct = resolveRomaji(hira, normalized);
+    if (
+      direct.valid &&
+      direct.romaji === normalized &&
+      direct.consumedKana >= hira.length
+    ) {
+      return { matched: true, matchedKana: kana };
+    }
+
+    // 語末が「ん」の場合、Enter 確定時のみ末尾の単体 n も「ん」として受理
+    if (
+      hira.endsWith("ん") &&
+      normalized.endsWith("n") &&
+      !normalized.endsWith("nn")
+    ) {
+      const withExtraN = normalized + "n";
+      const relaxed = resolveRomaji(hira, withExtraN);
+      if (
+        relaxed.valid &&
+        relaxed.romaji === withExtraN &&
+        relaxed.consumedKana >= hira.length
+      ) {
+        return { matched: true, matchedKana: kana };
+      }
+    }
+  }
+
+  return { matched: false, matchedKana: null };
+}
+
+// ローマ字 → ひらがな逆引きマップ（入力中のリアルタイムプレビュー用）
+const ROMAJI_TO_KANA: Record<string, string> = (() => {
+  const map: Record<string, string> = {
+    nn: "ん",
+    xn: "ん",
+    "n'": "ん",
+  };
+  for (const [kana, patterns] of Object.entries(KANA_TABLE)) {
+    for (const p of patterns) {
+      if (!(p in map)) {
+        map[p] = kana;
+      }
+    }
+  }
+  return map;
+})();
+
+const PREVIEW_MAX_TOKEN_LEN = 4;
+
+/**
+ * ユーザーのローマ字入力文字列だけをひらがなプレビューへ変換する（正解データは参照しない）。
+ * 未確定の末尾子音などはそのまま残す。
+ */
+export function romajiToHiraganaPreview(typed: string): string {
+  const s = typed.toLowerCase();
+  let out = "";
+  let i = 0;
+
+  while (i < s.length) {
+    // 1. 最長一致（4〜1文字）で確定できるローマ字チャンクを変換
+    let matched = false;
+    for (let len = Math.min(PREVIEW_MAX_TOKEN_LEN, s.length - i); len >= 1; len--) {
+      const sub = s.slice(i, i + len);
+      const kana = ROMAJI_TO_KANA[sub];
+      if (kana !== undefined) {
+        out += kana;
+        i += len;
+        matched = true;
+        break;
+      }
+    }
+    if (matched) continue;
+
+    const ch = s[i];
+    const next = s[i + 1];
+
+    // 2. 促音（同じ子音の連続: a,i,u,e,o,n 以外の英小文字）
+    if (
+      next !== undefined &&
+      ch === next &&
+      /[a-z]/.test(ch) &&
+      !VOWELS_AND_N.has(ch)
+    ) {
+      out += "っ";
+      i += 1;
+      continue;
+    }
+
+    // 3. 子音（母音・y・n・' 以外）の直前の単体 n は「ん」
+    if (
+      ch === "n" &&
+      next !== undefined &&
+      /[a-z]/.test(next) &&
+      !VOWELS_AND_N.has(next) &&
+      next !== "y"
+    ) {
+      out += "ん";
+      i += 1;
+      continue;
+    }
+
+    // 4. 変換途中または記号はそのまま出力
+    out += ch;
+    i += 1;
+  }
+
+  return out;
+}

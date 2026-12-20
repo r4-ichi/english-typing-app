@@ -100,6 +100,16 @@ body {
   color: #34d399;
 }
 
+.brand-genre-pill.genre-toeic-recall {
+  background-color: rgba(139, 92, 246, 0.14);
+  color: #7c3aed;
+  border: 1px solid rgba(139, 92, 246, 0.3);
+}
+
+[data-theme="slate"] .brand-genre-pill.genre-toeic-recall {
+  color: #a78bfa;
+}
+
 .brand-chevron {
   font-size: 0.75rem;
   color: var(--text-muted);
@@ -532,6 +542,71 @@ body {
   font-weight: 600;
 }
 
+/* 出題形式フィルターバー（すべて / 英和 / 和英） */
+.analytics-direction-filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 0.55rem 0.9rem;
+}
+
+.direction-filter-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.direction-filter-pills {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.direction-filter-pill {
+  background-color: var(--bg-app);
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+  border-radius: 9999px;
+  padding: 0.3rem 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.direction-filter-pill:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+.direction-filter-pill.active {
+  color: var(--text-primary);
+  background-color: var(--ribbon-active-bg);
+  border-color: var(--char-caret);
+}
+
+.direction-filter-pill.pill-en-to-ja.active {
+  background-color: rgba(37, 99, 235, 0.12);
+  color: var(--char-caret);
+  border-color: rgba(37, 99, 235, 0.45);
+}
+
+.direction-filter-pill.pill-ja-to-en.active {
+  background-color: rgba(139, 92, 246, 0.14);
+  color: #7c3aed;
+  border-color: rgba(139, 92, 246, 0.45);
+}
+
+[data-theme="slate"] .direction-filter-pill.pill-ja-to-en.active {
+  color: #a78bfa;
+}
+
 .analytics-current-scope-badge {
   display: inline-block;
   font-size: 0.75rem;
@@ -707,6 +782,37 @@ body {
 
 [data-theme="slate"] .genre-mini-tag.genre-linux {
   color: #34d399;
+}
+
+.genre-mini-tag.genre-toeic-recall {
+  background-color: rgba(139, 92, 246, 0.14);
+  color: #7c3aed;
+}
+
+[data-theme="slate"] .genre-mini-tag.genre-toeic-recall {
+  color: #a78bfa;
+}
+
+.direction-mini-tag {
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.14rem 0.42rem;
+  border-radius: 4px;
+}
+
+.direction-mini-tag.dir-en-to-ja {
+  background-color: rgba(37, 99, 235, 0.12);
+  color: var(--char-caret);
+}
+
+.direction-mini-tag.dir-ja-to-en {
+  background-color: rgba(139, 92, 246, 0.14);
+  color: #7c3aed;
+}
+
+[data-theme="slate"] .direction-mini-tag.dir-ja-to-en {
+  color: #a78bfa;
 }
 
 .normal-acc-cell {

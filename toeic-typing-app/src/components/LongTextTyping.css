@@ -49,6 +49,225 @@
   border-color: var(--text-muted);
 }
 
+.btn-secondary-action.is-hint-active {
+  color: var(--char-caret);
+  border-color: var(--char-caret);
+  background-color: var(--char-target-bg);
+}
+
+.longtext-bottom-hints {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn-submit-inline {
+  padding: 0.35rem 0.9rem;
+  font-size: 0.8rem;
+}
+
+/* ==========================================================================
+   タイピング開始画面（英和 / 和英 モード選択）
+   ========================================================================== */
+.typing-start-screen {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.5rem 0;
+}
+
+.start-screen-header {
+  width: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.start-screen-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.start-field-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.2rem 0.65rem;
+  border-radius: 9999px;
+  background-color: var(--char-target-bg);
+  color: var(--char-caret);
+  border: 1px solid rgba(37, 99, 235, 0.25);
+}
+
+.start-count-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  background-color: var(--bg-app);
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+}
+
+.start-screen-title {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.start-screen-desc {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  max-width: 620px;
+  line-height: 1.5;
+}
+
+.start-mode-grid {
+  width: 100%;
+  max-width: 780px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+.mode-select-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  text-align: left;
+  padding: 1.25rem 1.35rem;
+  background-color: var(--bg-app);
+  border: 2px solid var(--border-subtle);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+}
+
+.mode-select-card:hover {
+  border-color: var(--text-muted);
+  transform: translateY(-1px);
+}
+
+.mode-select-card.mode-en-to-ja.is-selected {
+  border-color: var(--char-caret);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.mode-select-card.mode-ja-to-en.is-selected {
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.16);
+}
+
+.mode-card-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mode-card-pill,
+.completion-mode-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.18rem 0.6rem;
+  border-radius: 9999px;
+}
+
+.pill-en-to-ja {
+  background-color: rgba(37, 99, 235, 0.12);
+  color: var(--char-caret);
+  border: 1px solid rgba(37, 99, 235, 0.25);
+}
+
+.pill-ja-to-en {
+  background-color: rgba(139, 92, 246, 0.14);
+  color: #7c3aed;
+  border: 1px solid rgba(139, 92, 246, 0.3);
+}
+
+[data-theme="slate"] .pill-ja-to-en {
+  color: #a78bfa;
+}
+
+.mode-selected-check {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--char-caret);
+}
+
+.mode-select-card.mode-ja-to-en .mode-selected-check {
+  color: #7c3aed;
+}
+
+[data-theme="slate"] .mode-select-card.mode-ja-to-en .mode-selected-check {
+  color: #a78bfa;
+}
+
+.mode-card-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mode-card-desc {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.mode-card-preview {
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+}
+
+.preview-prompt {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.preview-arrow {
+  color: var(--text-muted);
+}
+
+.preview-answer {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+.start-screen-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+}
+
+.start-launch-btn {
+  padding: 0.65rem 1.75rem;
+  font-size: 0.95rem;
+}
+
+.start-shortcut-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
 /* ==========================================================================
    タイピングステージカード（単一行・1行特化設計）
    ========================================================================== */
@@ -114,6 +333,112 @@
   border: 1px solid var(--border-subtle);
   border-left: 4px solid var(--char-caret);
   min-height: 48px;
+}
+
+.stream-translation-banner.is-en-to-ja-mode {
+  border-left-color: var(--char-caret);
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.08) 0%, var(--bg-app) 100%);
+}
+
+.stream-translation-banner.is-recall-mode {
+  border-left-color: #8b5cf6;
+  background: linear-gradient(90deg, rgba(139, 92, 246, 0.08) 0%, var(--bg-app) 100%);
+}
+
+.stream-translation-banner.is-recall-mode .translation-badge {
+  background-color: #7c3aed;
+}
+
+.stream-progress-pill {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  white-space: nowrap;
+}
+
+/* ヒント表示バー */
+.stream-hint-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 1rem;
+  background-color: var(--bg-app);
+  border: 1px dashed var(--char-caret);
+  border-radius: 8px;
+  font-size: 0.88rem;
+}
+
+.hint-bar-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--char-caret);
+  white-space: nowrap;
+}
+
+.hint-bar-text {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.hint-bar-text.hint-text-mono {
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+/* 入力補助（かなプレビュー）＆ 提出フィードバック行 */
+.typing-sub-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  min-height: 28px;
+}
+
+.en-ja-kana-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 6px;
+  background-color: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+}
+
+.kana-preview-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.kana-preview-value {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.kana-preview-value.is-empty {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.submit-feedback-banner {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--char-incorrect);
+}
+
+.submit-guide-note {
+  font-size: 0.8rem;
+  color: var(--text-muted);
 }
 
 .translation-badge {
@@ -222,6 +547,17 @@
   min-width: var(--typing-space-min-width, 0.55em);
 }
 
+/* 和英モード伏せ字文字（アンダースコアのマス目表示） */
+.typing-char.char-masked {
+  opacity: 0.35;
+  color: var(--text-muted);
+}
+
+.typing-char.char-masked.char-active-target {
+  opacity: 0.85;
+  color: var(--char-caret);
+}
+
 .typing-char.char-space.char-active-target::after {
   content: "␣";
   position: absolute;
@@ -234,6 +570,12 @@
 /* 入力済み正解文字（落ち着いたトーンで視認性を保ちつつ左へ流れる） */
 .typing-char.char-correct {
   color: var(--char-correct);
+}
+
+/* Enter 提出前の入力中ドラフト文字（提出前に正誤ネタバレをしないニュートラル色） */
+.typing-char.char-draft {
+  color: var(--text-primary);
+  font-weight: 600;
 }
 
 /* まだ打っていない未来の文字（Backspaceで消した文字も含む：通常文字色） */
@@ -352,12 +694,13 @@
   }
 }
 
-/* 左上に「結果」とだけ記述 */
+/* 左上に「結果」＋モードバッジ */
 .completion-top-header {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: flex-start;
+  gap: 0.75rem;
   margin-bottom: 0.75rem;
 }
 
@@ -561,6 +904,10 @@
 
 
 @media (max-width: 768px) {
+  .start-mode-grid {
+    grid-template-columns: 1fr;
+  }
+
   .completion-metrics-grid {
     grid-template-columns: repeat(2, 1fr);
   }

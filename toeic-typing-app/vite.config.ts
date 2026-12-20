@@ -3,11 +3,8 @@ import react from "@vitejs/plugin-react";
 import yaml from "@rollup/plugin-yaml";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-// @ts-expect-error type error without @types/node package
-import process from "node:process";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
 export default defineConfig(() => ({
@@ -27,20 +24,18 @@ export default defineConfig(() => ({
   server: {
     port: 1420,
     strictPort: true,
-    host: host || false,
+    host: "127.0.0.1",
     fs: {
       allow: [".."],
     },
-    hmr: host
-      ? {
-          protocol: "ws",
-          host,
-          port: 1421,
-        }
-      : undefined,
     watch: {
       // 3. tell Vite to ignore watching `src-tauri`
       ignored: ["**/src-tauri/**"],
     },
+  },
+  preview: {
+    host: "127.0.0.1",
+    port: 4173,
+    strictPort: true,
   },
 }));
