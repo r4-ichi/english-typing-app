@@ -407,6 +407,14 @@ body {
   gap: 1.75rem;
 }
 
+.analytics-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
 .analytics-header {
   text-align: left;
 }
@@ -426,6 +434,118 @@ body {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 1rem;
+}
+
+.analytics-cards-grid.analytics-cards-grid-2col {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+@media (max-width: 640px) {
+  .analytics-cards-grid.analytics-cards-grid-2col {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 間違えた問題の履歴（誤答付き）テーブル */
+.mistake-history-table td {
+  font-family: var(--font-sans);
+  vertical-align: middle;
+}
+
+.mistake-time-cell {
+  font-family: var(--font-mono) !important;
+  font-size: 0.8rem !important;
+  color: var(--text-muted) !important;
+  white-space: nowrap;
+}
+
+.mistake-prompt-cell {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pos-mini-badge {
+  display: inline-block;
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.12rem 0.44rem;
+  border-radius: 9999px;
+  margin-right: 0.4rem;
+  vertical-align: middle;
+  line-height: 1.2;
+}
+
+.pos-mini-badge.pos-noun {
+  background-color: rgba(37, 99, 235, 0.12);
+  color: #2563eb;
+  border: 1px solid rgba(37, 99, 235, 0.28);
+}
+
+[data-theme="slate"] .pos-mini-badge.pos-noun {
+  color: #60a5fa;
+}
+
+.pos-mini-badge.pos-verb {
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+[data-theme="slate"] .pos-mini-badge.pos-verb {
+  color: #34d399;
+}
+
+.pos-mini-badge.pos-adjective {
+  background-color: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+  border: 1px solid rgba(245, 158, 11, 0.32);
+}
+
+[data-theme="slate"] .pos-mini-badge.pos-adjective {
+  color: #fbbf24;
+}
+
+.pos-mini-badge.pos-adverb {
+  background-color: rgba(139, 92, 246, 0.14);
+  color: #7c3aed;
+  border: 1px solid rgba(139, 92, 246, 0.32);
+}
+
+[data-theme="slate"] .pos-mini-badge.pos-adverb {
+  color: #a78bfa;
+}
+
+.pos-mini-badge.pos-phrase {
+  background-color: var(--bg-card);
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+}
+
+.mistake-wrong-chip {
+  display: inline-block;
+  padding: 0.16rem 0.5rem;
+  border-radius: 5px;
+  background-color: rgba(220, 38, 38, 0.12);
+  color: var(--char-incorrect);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.mistake-wrong-raw {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-left: 0.25rem;
+}
+
+.mistake-correct-text {
+  color: var(--char-correct);
+  font-weight: 600;
+}
+
+.mistake-mono {
+  font-family: var(--font-mono);
 }
 
 .analytics-card {
@@ -1236,6 +1356,11 @@ body {
 .action-btn-secondary.danger:hover {
   border-color: #EF4444;
   color: #EF4444;
+}
+
+.action-btn-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .action-btn-primary {

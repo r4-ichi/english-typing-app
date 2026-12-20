@@ -33,6 +33,30 @@ dev-desktop:
 alias dev-tauri := dev-desktop
 
 # ------------------------------------------------------------------------------
+# Docker 起動・運用 (Dockerfile.app + compose.yaml)
+# ------------------------------------------------------------------------------
+
+# Docker で開発サーバーを起動 (HMR対応 / ホスト側は 127.0.0.1:1420 のみ公開)
+docker-up:
+    docker compose up --build
+
+alias up := docker-up
+
+# Docker コンテナを停止・削除
+docker-down:
+    docker compose down
+
+alias down := docker-down
+
+# Docker で本番ビルド済み Nginx 版を起動 (127.0.0.1:1420)
+docker-prod:
+    docker compose --profile prod up --build app-prod
+
+# Docker イメージのみビルド
+docker-build:
+    docker compose build
+
+# ------------------------------------------------------------------------------
 # ビルド
 # ------------------------------------------------------------------------------
 

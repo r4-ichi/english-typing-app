@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import {
+  PART_OF_SPEECH_LABELS,
+  PartOfSpeech,
   PRACTICAL_TEXTS,
   TranslationDirection,
   TypingGenre,
@@ -33,6 +35,26 @@ export interface SessionRecord {
   backspaces?: number;
 }
 
+export interface MistakeRecord {
+  id: string;
+  timestamp: string;
+  genre: TypingGenre;
+  tabMode: TypingTabMode;
+  direction: TranslationDirection;
+  /** 出題されたお題（英和なら英語、和英なら日本語の意味） */
+  prompt: string;
+  /** 品詞（単語の品詞区別がある場合） */
+  partOfSpeech?: PartOfSpeech;
+  /** ユーザーが提出した誤答（英和なら入力ローマ字、和英なら入力英語） */
+  wrongAnswer: string;
+  /** 英和モード時のみ：誤答ローマ字のかな変換プレビュー */
+  wrongAnswerPreview?: string;
+  /** 正解表示（英和なら代表かな＋日本語意味、和英なら正解英語） */
+  correctAnswer: string;
+  /** セット名 */
+  setTitle: string;
+}
+
 interface LongTextTypingProps {
   isActive: boolean;
   genre?: TypingGenre;
@@ -40,6 +62,16 @@ interface LongTextTypingProps {
   goals?: UserGoals;
   sessions?: SessionRecord[];
   onSessionComplete?: (record: SessionRecord) => void;
+  onMistakeRecord?: (mistake: MistakeRecord) => void;
+}
+
+function formatCurrentTimestamp(): string {
+  const now = new Date();
+  const month = now.getMonth() + 1;
+  const day = now.getDate();
+  const hours = String(now.getHours()).padStart(2, "0");
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  return `${month}/${day} ${hours}:${minutes}`;
 }
 
 type TypingPhase = "start" | "playing" | "completed";
@@ -87,8 +119,8 @@ const DIRECTION_META: Record<
     badge: "英和 (英語)",
     description:
       "英語のみ表示されます。対応する日本語の意味をローマ字で入力し、Enter で提出します。",
-    samplePrompt: "schedule",
-    sampleAnswer: "よてい (yotei) + Enter",
+    samplePrompt: "[動] book",
+    sampleAnswer: "よやくする + Enter",
   },
   "ja-to-en": {
     short: "和英",
@@ -96,8 +128,8 @@ const DIRECTION_META: Record<
     badge: "和英 (日本語)",
     description:
       "日本語の意味のみ表示されます。伏せ字（_）の英語を自力で入力し、Enter で提出します。",
-    samplePrompt: "予定・スケジュールを組む",
-    sampleAnswer: "schedule + Enter",
+    samplePrompt: "[名] 本",
+    sampleAnswer: "book + Enter",
   },
 };
 
@@ -121,6 +153,7 @@ export function LongTextTyping({
   goals = DEFAULT_GOALS,
   sessions = [],
   onSessionComplete,
+  onMistakeRecord,
 }: LongTextTypingProps) {
   const [phase, setPhase] = useState<TypingPhase>("start");
   const [direction, setDirection] = useState<TranslationDirection>("en-to-ja");
@@ -130,7 +163,6 @@ export function LongTextTyping({
   const [currentItemIdx, setCurrentItemIdx] = useState<number>(0);
   const [currentInput, setCurrentInput] = useState<string>("");
   const [submitFeedback, setSubmitFeedback] = useState<"idle" | "wrong">("idle");
-  const [itemHadWrongSubmit, setItemHadWrongSubmit] = useState<boolean>(false);
   const [hintRevealed, setHintRevealed] = useState<boolean>(false);
 
   // 打鍵・提出・Backspace 分離計測メトリクス
@@ -138,15 +170,13 @@ export function LongTextTyping({
   const [endTime, setEndTime] = useState<number | null>(null);
   const [keystrokes, setKeystrokes] = useState<number>(0);
   const [backspaceCount, setBackspaceCount] = useState<number>(0);
+  const [deletedCharCount, setDeletedCharCount] = useState<number>(0);
   const [wrongSubmitCount, setWrongSubmitCount] = useState<number>(0);
   const [totalSubmitCount, setTotalSubmitCount] = useState<number>(0);
-  const [firstTryClearCount, setFirstTryClearCount] = useState<number>(0);
   const [hasErrorFlash, setHasErrorFlash] = useState<boolean>(false);
 
-  // DOM参照（横スクロール計算用）
-  const containerRef = useRef<HTMLDivElement>(null);
+  // DOM参照（長い語句の中央スクロール追従用）
   const activeCharRef = useRef<HTMLSpanElement>(null);
-  const [scrollTranslateX, setScrollTranslateX] = useState<number>(0);
   const errorTimeoutRef = useRef<number | null>(null);
 
   // 現在のジャンル・分野（単語 / 熟語）に対応するセット一覧を抽出
@@ -193,17 +223,15 @@ export function LongTextTyping({
     setCurrentItemIdx(0);
     setCurrentInput("");
     setSubmitFeedback("idle");
-    setItemHadWrongSubmit(false);
     setHintRevealed(false);
     setStartTime(null);
     setEndTime(null);
     setKeystrokes(0);
     setBackspaceCount(0);
+    setDeletedCharCount(0);
     setWrongSubmitCount(0);
     setTotalSubmitCount(0);
-    setFirstTryClearCount(0);
     setHasErrorFlash(false);
-    setScrollTranslateX(0);
   }, []);
 
   const triggerErrorFlash = useCallback(() => {
@@ -248,18 +276,13 @@ export function LongTextTyping({
     setPhase("start");
   }, [genre, tabMode, filteredTexts.length, resetPlayingState]);
 
-  // 1文字打つごとにアクティブカーソル位置を滑らかに追従
+  // 長い語句が横幅を超えた場合のみ、アクティブ文字をレーン中央へスクロール追従
   useEffect(() => {
-    if (phase !== "playing" || !containerRef.current) return;
-    const containerWidth = containerRef.current.clientWidth;
-    const fixedCursorX = Math.max(120, Math.min(260, containerWidth * 0.28));
-
-    if (activeCharRef.current) {
-      const charLeft = activeCharRef.current.offsetLeft;
-      setScrollTranslateX(fixedCursorX - charLeft);
-    } else {
-      setScrollTranslateX(fixedCursorX);
-    }
+    if (phase !== "playing") return;
+    activeCharRef.current?.scrollIntoView({
+      inline: "center",
+      block: "nearest",
+    });
   }, [phase, currentInput, currentItemIdx, direction]);
 
   // Enter 押下時の回答提出・正誤判定
@@ -293,10 +316,6 @@ export function LongTextTyping({
     }
 
     if (isCorrect) {
-      const nextFirstTryClear =
-        firstTryClearCount + (itemHadWrongSubmit ? 0 : 1);
-      setFirstTryClearCount(nextFirstTryClear);
-
       if (currentItemIdx + 1 >= sentences.length) {
         // 全問クリア：完了画面へ遷移＆セッション記録
         const finishNow = Date.now();
@@ -306,11 +325,8 @@ export function LongTextTyping({
         if (onSessionComplete) {
           const durSec = Math.max(1, (finishNow - effectiveStartTime) / 1000);
           const calcWpm = Math.round(keystrokes / 5 / (durSec / 60));
-          const calcFirstTryAcc =
-            sentences.length > 0
-              ? Math.round((nextFirstTryClear / sentences.length) * 100)
-              : 100;
-          const calcNormalAcc =
+          // firstTryAccuracy: 正答率 (Answer Accuracy) = 問題数 / 総提出数
+          const calcAnswerAcc =
             nextTotalSubmits > 0
               ? Math.max(
                   0,
@@ -320,17 +336,28 @@ export function LongTextTyping({
                   )
                 )
               : 100;
+          // normalAccuracy: 正確率 (Typing Accuracy) = (総打鍵数 - 削除修正文字数) / 総打鍵数
+          const calcTypingAcc =
+            keystrokes > 0
+              ? Math.max(
+                  0,
+                  Math.min(
+                    100,
+                    Math.round(((keystrokes - deletedCharCount) / keystrokes) * 100)
+                  )
+                )
+              : 100;
 
           onSessionComplete({
             id: `${Date.now()}`,
-            timestamp: "たった今",
+            timestamp: formatCurrentTimestamp(),
             genre,
             tabMode,
             direction,
             modeLabel: `${tabMeta.fieldName} (${directionMeta.short})`,
             title: currentText.title,
-            firstTryAccuracy: calcFirstTryAcc,
-            normalAccuracy: calcNormalAcc,
+            firstTryAccuracy: calcAnswerAcc,
+            normalAccuracy: calcTypingAcc,
             wpm: calcWpm,
             keystrokes,
             mistakes: wrongSubmitCount,
@@ -342,15 +369,41 @@ export function LongTextTyping({
         setCurrentItemIdx((prev) => prev + 1);
         setCurrentInput("");
         setSubmitFeedback("idle");
-        setItemHadWrongSubmit(false);
         setHintRevealed(false);
       }
     } else {
       // 誤提出：提出ミスを加算（Backspace 編集回数とは分離）
       setWrongSubmitCount((prev) => prev + 1);
-      setItemHadWrongSubmit(true);
       setSubmitFeedback("wrong");
       triggerErrorFlash();
+
+      if (onMistakeRecord) {
+        const prompt = isEnToJa
+          ? currentSentence.text
+          : currentSentence.translation;
+        const primaryReading = currentSentence.readings?.[0];
+        const correctAnswer = isEnToJa
+          ? primaryReading
+            ? `${primaryReading}（${currentSentence.translation}）`
+            : currentSentence.translation
+          : currentSentence.text;
+
+        onMistakeRecord({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          timestamp: formatCurrentTimestamp(),
+          genre,
+          tabMode,
+          direction,
+          prompt,
+          partOfSpeech: currentSentence.partOfSpeech,
+          wrongAnswer: trimmed,
+          wrongAnswerPreview: isEnToJa
+            ? romajiToHiraganaPreview(trimmed)
+            : undefined,
+          correctAnswer,
+          setTitle: currentText.title,
+        });
+      }
     }
   }, [
     currentSentence,
@@ -359,12 +412,12 @@ export function LongTextTyping({
     startTime,
     totalSubmitCount,
     isEnToJa,
-    firstTryClearCount,
-    itemHadWrongSubmit,
     currentItemIdx,
     sentences.length,
     onSessionComplete,
+    onMistakeRecord,
     keystrokes,
+    deletedCharCount,
     genre,
     tabMode,
     direction,
@@ -442,22 +495,26 @@ export function LongTextTyping({
       if (e.key === "Backspace") {
         e.preventDefault();
         if (currentInput.length > 0) {
+          let nextInput = currentInput;
+          if (e.ctrlKey || e.metaKey || e.altKey) {
+            if (!isEnToJa) {
+              const trimmed = currentInput.replace(/\s+$/, "");
+              const lastSpaceIdx = trimmed.lastIndexOf(" ");
+              nextInput =
+                lastSpaceIdx === -1 ? "" : trimmed.slice(0, lastSpaceIdx + 1);
+            } else {
+              nextInput = "";
+            }
+          } else {
+            nextInput = currentInput.slice(0, -1);
+          }
+          const removedLen = currentInput.length - nextInput.length;
+          if (removedLen > 0) {
+            setDeletedCharCount((prev) => prev + removedLen);
+          }
           setBackspaceCount((prev) => prev + 1);
           setSubmitFeedback("idle");
-          setCurrentInput((prev) => {
-            if (!prev) return "";
-            if (e.ctrlKey || e.metaKey || e.altKey) {
-              if (!isEnToJa) {
-                const trimmed = prev.replace(/\s+$/, "");
-                const lastSpaceIdx = trimmed.lastIndexOf(" ");
-                return lastSpaceIdx === -1
-                  ? ""
-                  : trimmed.slice(0, lastSpaceIdx + 1);
-              }
-              return "";
-            }
-            return prev.slice(0, -1);
-          });
+          setCurrentInput(nextInput);
         }
         return;
       }
@@ -496,12 +553,12 @@ export function LongTextTyping({
     startSession,
     handleNextText,
     handleSubmitAnswer,
-    currentInput.length,
+    currentInput,
     isEnToJa,
     startTime,
   ]);
 
-  // 成績計算（一発精度・普通の精度・WPM）
+  // 成績計算（正答率・タイピング正確率・WPM）
   const durationSec = Math.max(
     1,
     ((endTime || Date.now()) - (startTime || Date.now())) / 1000
@@ -509,16 +566,22 @@ export function LongTextTyping({
   const durationMin = durationSec / 60;
   const wpm = startTime ? Math.round(keystrokes / 5 / durationMin) : 0;
 
-  const firstTryAccuracy =
-    sentences.length > 0
-      ? Math.round((firstTryClearCount / sentences.length) * 100)
-      : 100;
-
-  const normalAccuracy =
+  const answerAccuracy =
     totalSubmitCount > 0
       ? Math.max(
           0,
           Math.min(100, Math.round((sentences.length / totalSubmitCount) * 100))
+        )
+      : 100;
+
+  const typingAccuracy =
+    keystrokes > 0
+      ? Math.max(
+          0,
+          Math.min(
+            100,
+            Math.round(((keystrokes - deletedCharCount) / keystrokes) * 100)
+          )
         )
       : 100;
 
@@ -860,34 +923,34 @@ export function LongTextTyping({
 
             <div className="completion-metrics-grid">
               <div className="completion-metric-card">
-                <span className="comp-metric-label">一発正解率 (First-Try)</span>
+                <span className="comp-metric-label">正答率 (Answer)</span>
                 <span className="comp-metric-val highlight-acc">
-                  {firstTryAccuracy}%
+                  {answerAccuracy}%
                 </span>
                 <span
                   className={`comp-goal-badge ${
-                    firstTryAccuracy >= goals.firstTryAccuracy
+                    answerAccuracy >= goals.firstTryAccuracy
                       ? "goal-pass"
                       : "goal-miss"
                   }`}
                 >
                   目標 {goals.firstTryAccuracy}%{" "}
-                  {firstTryAccuracy >= goals.firstTryAccuracy ? "達成 ✓" : "未達"}
+                  {answerAccuracy >= goals.firstTryAccuracy ? "達成 ✓" : "未達"}
                 </span>
               </div>
 
               <div className="completion-metric-card">
-                <span className="comp-metric-label">提出正答率 (Accuracy)</span>
-                <span className="comp-metric-val">{normalAccuracy}%</span>
+                <span className="comp-metric-label">正確率 (Typing)</span>
+                <span className="comp-metric-val">{typingAccuracy}%</span>
                 <span
                   className={`comp-goal-badge ${
-                    normalAccuracy >= goals.normalAccuracy
+                    typingAccuracy >= goals.normalAccuracy
                       ? "goal-pass"
                       : "goal-miss"
                   }`}
                 >
                   目標 {goals.normalAccuracy}%{" "}
-                  {normalAccuracy >= goals.normalAccuracy ? "達成 ✓" : "未達"}
+                  {typingAccuracy >= goals.normalAccuracy ? "達成 ✓" : "未達"}
                 </span>
               </div>
 
@@ -909,7 +972,7 @@ export function LongTextTyping({
                   {keystrokes} <small>/ {wrongSubmitCount}</small>
                 </span>
                 <span className="comp-goal-badge neutral">
-                  Backspace: {backspaceCount}回
+                  Backspace: {backspaceCount}回 ({deletedCharCount}文字修正)
                 </span>
               </div>
             </div>
@@ -951,9 +1014,20 @@ export function LongTextTyping({
             >
               <span className="translation-badge">{directionMeta.badge}</span>
               <span className="translation-text">
-                {isEnToJa
-                  ? currentSentence?.text || "..."
-                  : currentSentence?.translation || "..."}
+                <span className="prompt-inline-row">
+                  {currentSentence?.partOfSpeech && (
+                    <span
+                      className={`pos-badge pos-${currentSentence.partOfSpeech}`}
+                    >
+                      {PART_OF_SPEECH_LABELS[currentSentence.partOfSpeech]}
+                    </span>
+                  )}
+                  <span>
+                    {isEnToJa
+                      ? currentSentence?.text || "..."
+                      : currentSentence?.translation || "..."}
+                  </span>
+                </span>
               </span>
               <span className="stream-progress-pill">
                 {currentItemIdx + 1} / {sentences.length}
@@ -975,15 +1049,8 @@ export function LongTextTyping({
             )}
 
             {/* 中央：1行入力レーン */}
-            <div className="stream-conveyor-viewport" ref={containerRef}>
-              <div className="fixed-target-guide" />
-
-              <div
-                className="stream-text-track"
-                style={{
-                  transform: `translateX(${scrollTranslateX}px)`,
-                }}
-              >
+            <div className="stream-conveyor-viewport">
+              <div className="stream-text-track">
                 {isEnToJa ? (
                   <>
                     {currentInput.length === 0 ? (

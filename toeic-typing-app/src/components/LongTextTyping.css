@@ -322,9 +322,10 @@
   position: relative;
 }
 
-/* 日本語訳バナー（上部） */
+/* お題バナー（上部）：左モードバッジ・中央お題・右進捗 */
 .stream-translation-banner {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 0.85rem;
   padding: 0.75rem 1.1rem;
@@ -333,6 +334,10 @@
   border: 1px solid var(--border-subtle);
   border-left: 4px solid var(--char-caret);
   min-height: 48px;
+}
+
+.stream-translation-banner .translation-badge {
+  justify-self: start;
 }
 
 .stream-translation-banner.is-en-to-ja-mode {
@@ -350,7 +355,7 @@
 }
 
 .stream-progress-pill {
-  margin-left: auto;
+  justify-self: end;
   font-family: var(--font-mono);
   font-size: 0.78rem;
   font-weight: 700;
@@ -395,7 +400,7 @@
 .typing-sub-status-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 0.75rem;
   min-height: 28px;
@@ -456,11 +461,77 @@
 .translation-text {
   display: flex;
   flex-direction: column;
-  font-size: 1.05rem;
-  font-weight: 500;
+  align-items: center;
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 600;
   color: var(--text-primary);
   line-height: 1.4;
   transition: color 0.15s ease;
+}
+
+.prompt-inline-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.pos-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.16rem 0.52rem;
+  border-radius: 9999px;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.pos-badge.pos-noun {
+  background-color: rgba(37, 99, 235, 0.12);
+  color: #2563eb;
+  border: 1px solid rgba(37, 99, 235, 0.28);
+}
+
+[data-theme="slate"] .pos-badge.pos-noun {
+  color: #60a5fa;
+}
+
+.pos-badge.pos-verb {
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+[data-theme="slate"] .pos-badge.pos-verb {
+  color: #34d399;
+}
+
+.pos-badge.pos-adjective {
+  background-color: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+  border: 1px solid rgba(245, 158, 11, 0.32);
+}
+
+[data-theme="slate"] .pos-badge.pos-adjective {
+  color: #fbbf24;
+}
+
+.pos-badge.pos-adverb {
+  background-color: rgba(139, 92, 246, 0.14);
+  color: #7c3aed;
+  border: 1px solid rgba(139, 92, 246, 0.32);
+}
+
+[data-theme="slate"] .pos-badge.pos-adverb {
+  color: #a78bfa;
+}
+
+.pos-badge.pos-phrase {
+  background-color: var(--bg-card);
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
 }
 
 .translation-kana {
@@ -470,7 +541,7 @@
 }
 
 /* ==========================================================================
-   1行コンベア・ビューポート（打つごとに右から生えてくるストリーム）
+   1行入力ビューポート（中央表示）
    ========================================================================== */
 .stream-conveyor-viewport {
   position: relative;
@@ -479,50 +550,29 @@
   background-color: var(--bg-app);
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
   display: flex;
   align-items: center;
+  justify-content: center;
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.03);
-  /* 左右端にグラデーションマスクをかけ、文字が自然に右から出現し左へ消える */
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    black 6%,
-    black 90%,
-    transparent 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    black 6%,
-    black 90%,
-    transparent 100%
-  );
 }
 
-/* 打鍵カーソル固定ガイド（上下のターゲットインジケーター） */
-.fixed-target-guide {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: clamp(120px, 28%, 260px);
-  width: 2px;
-  background: transparent;
-  pointer-events: none;
-  z-index: 5;
+.stream-conveyor-viewport::-webkit-scrollbar {
+  display: none;
 }
 
-/* 1行で横に伸び、translateXでスムーズにスクロールするトラック */
+/* 中央配置の1行文字列トラック */
 .stream-text-track {
-  display: flex;
+  position: relative;
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 1.5rem;
   white-space: pre;
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  will-change: transform;
-  transition: transform 0.14s cubic-bezier(0.2, 0, 0, 1);
   font-family: var(--font-mono);
   font-size: var(--typing-char-font-size, 2rem);
   letter-spacing: var(--typing-char-letter-spacing, 0.02em);

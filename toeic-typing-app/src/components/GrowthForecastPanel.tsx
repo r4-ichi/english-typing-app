@@ -22,12 +22,12 @@ const METRIC_META: Record<
     color: "var(--chart-wpm, var(--char-caret))",
   },
   firstTryAccuracy: {
-    label: "一発正解率",
+    label: "正答率",
     unit: "%",
     color: "var(--chart-first-try, #F97316)",
   },
   normalAccuracy: {
-    label: "提出正答率",
+    label: "正確率 (タイピング)",
     unit: "%",
     color: "var(--chart-normal-acc, #10B981)",
   },

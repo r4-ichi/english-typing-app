@@ -3,8 +3,12 @@ import react from "@vitejs/plugin-react";
 import yaml from "@rollup/plugin-yaml";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+// @ts-expect-error type error without @types/node package
+import process from "node:process";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const isDocker = process.env.DOCKER_CONTAINER === "true";
+const serverHost = isDocker ? "0.0.0.0" : "127.0.0.1";
 
 // https://vite.dev/config/
 export default defineConfig(() => ({
@@ -24,7 +28,7 @@ export default defineConfig(() => ({
   server: {
     port: 1420,
     strictPort: true,
-    host: "127.0.0.1",
+    host: serverHost,
     fs: {
       allow: [".."],
     },
@@ -34,7 +38,7 @@ export default defineConfig(() => ({
     },
   },
   preview: {
-    host: "127.0.0.1",
+    host: serverHost,
     port: 4173,
     strictPort: true,
   },
