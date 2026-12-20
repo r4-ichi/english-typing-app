@@ -9,9 +9,9 @@
 typography:
   fonts:
     # UI用フォント（日本語・見出し・説明文）
-    sans: "'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+    sans: "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', Roboto, Helvetica, Arial, sans-serif"
     # タイピング用等幅フォント（英数字）
-    mono: "'JetBrains Mono', 'Fira Code', ui-monospace, Menlo, Monaco, Consolas, monospace"
+    mono: "ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Monaco, Consolas, 'Liberation Mono', monospace"
   typing:
     # タイピング文字の表示サイズ・字間・幅
     fontSize: "2rem"
