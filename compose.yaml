@@ -1,0 +1,28 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.app
+      target: dev
+    ports:
+      - "127.0.0.1:1420:1420"
+    environment:
+      - DOCKER_CONTAINER=true
+    volumes:
+      - ./config:/app/config:ro
+      - ./toeic-typing-app/src:/app/toeic-typing-app/src
+      - ./toeic-typing-app/public:/app/toeic-typing-app/public
+      - ./toeic-typing-app/index.html:/app/toeic-typing-app/index.html
+      - ./toeic-typing-app/vite.config.ts:/app/toeic-typing-app/vite.config.ts
+      - ./toeic-typing-app/tsconfig.json:/app/toeic-typing-app/tsconfig.json
+    init: true
+
+  app-prod:
+    profiles: ["prod"]
+    build:
+      context: .
+      dockerfile: Dockerfile.app
+      target: prod
+    ports:
+      - "127.0.0.1:1420:80"
+    init: true

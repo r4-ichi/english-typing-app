@@ -1,0 +1,11 @@
+.git
+.github
+**/node_modules
+**/dist
+**/target
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+.env
+.env.local

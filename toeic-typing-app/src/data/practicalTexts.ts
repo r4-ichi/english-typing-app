@@ -1,9 +1,29 @@
-export type TypingGenre = "toeic" | "linux";
+export type TypingGenre = "toeic" | "linux" | "toeic-recall";
+export type SelectableTypingGenre = "toeic" | "linux";
 export type TypingTabMode = "func1" | "func2" | "func3" | "func4";
+export type TranslationDirection = "en-to-ja" | "ja-to-en";
+export type PartOfSpeech =
+  | "noun"
+  | "verb"
+  | "adjective"
+  | "adverb"
+  | "phrase";
+
+export const PART_OF_SPEECH_LABELS: Record<PartOfSpeech, string> = {
+  noun: "名詞",
+  verb: "動詞",
+  adjective: "形容詞",
+  adverb: "副詞",
+  phrase: "熟語",
+};
 
 export interface PracticalSentence {
   text: string;
   translation: string;
+  /** 品詞（主に単語の多義語・品詞違いを区別するために使用） */
+  partOfSpeech?: PartOfSpeech;
+  /** 英和モード（英語→日本語ローマ字打鍵）の正解かな候補（先頭が代表候補、2つ目以降は別解） */
+  readings?: string[];
 }
 
 export interface PracticalText {
@@ -92,94 +112,246 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
   },
 
   // ==========================================================================
-  // TOEIC ジャンル - 機能2: 単語 (Core Vocabulary)
+  // TOEIC ジャンル - 機能2: 単語 (Core Vocabulary - テスト用基本単語)
   // ==========================================================================
   {
     id: "toeic-f2-1",
     genre: "toeic",
     tabMode: "func2",
-    title: "会議・スケジュール頻出単語",
+    title: "基本英単語（名詞・動詞の使い分け）",
     category: "TOEIC / 単語",
-    description: "日程調整や社内会議で頻出する重要ビジネス英単語",
+    description: "同じスペルで名詞・動詞の意味が変わる基本単語を品詞ごとに分けたセット",
     sentences: [
-      { text: "schedule", translation: "schedule（予定・スケジュールを組む）" },
-      { text: "postpone", translation: "postpone（延期する）" },
-      { text: "confirm", translation: "confirm（確認する・確定する）" },
-      { text: "agenda", translation: "agenda（議題・協議事項）" },
-      { text: "attendee", translation: "attendee（出席者・参加者）" },
-      { text: "mandatory", translation: "mandatory（義務的な・必須の）" },
-      { text: "venue", translation: "venue（開催地・会場）" },
+      {
+        text: "book",
+        translation: "本",
+        partOfSpeech: "noun",
+        readings: ["ほん"],
+      },
+      {
+        text: "book",
+        translation: "予約する",
+        partOfSpeech: "verb",
+        readings: ["よやくする", "よやく"],
+      },
+      {
+        text: "work",
+        translation: "仕事",
+        partOfSpeech: "noun",
+        readings: ["しごと"],
+      },
+      {
+        text: "work",
+        translation: "働く",
+        partOfSpeech: "verb",
+        readings: ["はたらく"],
+      },
+      {
+        text: "plan",
+        translation: "計画・予定",
+        partOfSpeech: "noun",
+        readings: ["けいかく", "よてい"],
+      },
+      {
+        text: "plan",
+        translation: "計画する",
+        partOfSpeech: "verb",
+        readings: ["けいかくする", "よていする"],
+      },
+      {
+        text: "time",
+        translation: "時間",
+        partOfSpeech: "noun",
+        readings: ["じかん", "とき"],
+      },
     ],
   },
   {
     id: "toeic-f2-2",
     genre: "toeic",
     tabMode: "func2",
-    title: "契約・財務・業績頻出単語",
+    title: "オフィス基本単語（動詞・名詞）",
     category: "TOEIC / 単語",
-    description: "見積もり・請求・四半期業績レポートで頻出する英単語",
+    description: "日常や職場でよく使う基本的な短い英単語セット",
     sentences: [
-      { text: "contract", translation: "contract（契約・契約書）" },
-      { text: "negotiation", translation: "negotiation（交渉・折衝）" },
-      { text: "invoice", translation: "invoice（請求書・送り状）" },
-      { text: "reimbursement", translation: "reimbursement（払い戻し・精算）" },
-      { text: "estimate", translation: "estimate（見積もり・見積もる）" },
-      { text: "quarterly", translation: "quarterly（四半期ごとの）" },
-      { text: "revenue", translation: "revenue（収益・歳入）" },
+      {
+        text: "call",
+        translation: "電話する・呼ぶ",
+        partOfSpeech: "verb",
+        readings: ["でんわする", "よぶ"],
+      },
+      {
+        text: "call",
+        translation: "電話・通話",
+        partOfSpeech: "noun",
+        readings: ["でんわ", "つうわ"],
+      },
+      {
+        text: "help",
+        translation: "助ける・手伝う",
+        partOfSpeech: "verb",
+        readings: ["たすける", "てつだう"],
+      },
+      {
+        text: "meet",
+        translation: "会う",
+        partOfSpeech: "verb",
+        readings: ["あう"],
+      },
+      {
+        text: "send",
+        translation: "送る",
+        partOfSpeech: "verb",
+        readings: ["おくる"],
+      },
+      {
+        text: "read",
+        translation: "読む",
+        partOfSpeech: "verb",
+        readings: ["よむ"],
+      },
+      {
+        text: "open",
+        translation: "開く・開ける",
+        partOfSpeech: "verb",
+        readings: ["ひらく", "あける"],
+      },
     ],
   },
   {
     id: "toeic-f2-3",
     genre: "toeic",
     tabMode: "func2",
-    title: "物流・顧客サポート頻出単語",
+    title: "日常・ビジネス基本単語（テスト用）",
     category: "TOEIC / 単語",
-    description: "商品の配送・在庫管理・問い合わせ対応に関する重要単語",
+    description: "買い物や連絡で使う易しい基本英単語セット",
     sentences: [
-      { text: "shipment", translation: "shipment（発送・出荷品）" },
-      { text: "inventory", translation: "inventory（在庫・棚卸し）" },
-      { text: "replacement", translation: "replacement（代替品・交換）" },
-      { text: "warranty", translation: "warranty（保証・保証書）" },
-      { text: "defective", translation: "defective（欠陥のある・不良の）" },
-      { text: "warehouse", translation: "warehouse（倉庫・貯蔵所）" },
-      { text: "inquiry", translation: "inquiry（問い合わせ・調査）" },
+      {
+        text: "cost",
+        translation: "費用・原価",
+        partOfSpeech: "noun",
+        readings: ["ひよう", "こすと", "げんか"],
+      },
+      {
+        text: "shop",
+        translation: "店・お店",
+        partOfSpeech: "noun",
+        readings: ["みせ", "おみせ"],
+      },
+      {
+        text: "card",
+        translation: "カード",
+        partOfSpeech: "noun",
+        readings: ["かーど"],
+      },
+      {
+        text: "date",
+        translation: "日付・日程",
+        partOfSpeech: "noun",
+        readings: ["ひづけ", "にってい"],
+      },
+      {
+        text: "copy",
+        translation: "コピー・写し",
+        partOfSpeech: "noun",
+        readings: ["こぴー", "うつし"],
+      },
+      {
+        text: "check",
+        translation: "確認する・調べる",
+        partOfSpeech: "verb",
+        readings: ["かくにんする", "しらべる", "ちぇっくする"],
+      },
+      {
+        text: "price",
+        translation: "価格・値段",
+        partOfSpeech: "noun",
+        readings: ["かかく", "ねだん"],
+      },
     ],
   },
 
   // ==========================================================================
-  // TOEIC ジャンル - 機能3: 熟語 (Business Phrases)
+  // TOEIC ジャンル - 機能3: 熟語 (Business Phrases - テスト用基本熟語)
   // ==========================================================================
   {
     id: "toeic-f3-1",
     genre: "toeic",
     tabMode: "func3",
-    title: "ビジネスメール必須イディオム",
+    title: "基本フレーズ（入門テスト用）",
     category: "TOEIC / 熟語",
-    description: "Eメールや公式文書で頻繁に使われる前置詞句・定型表現",
+    description: "動作確認しやすい短くて基本的な英語フレーズセット",
     sentences: [
-      { text: "in charge of", translation: "〜を担当して・〜の責任者で" },
-      { text: "look forward to", translation: "〜を楽しみに待つ" },
-      { text: "as soon as possible", translation: "できるだけ早く" },
-      { text: "in accordance with", translation: "〜に従って・〜に準拠して" },
-      { text: "prior to", translation: "〜より前に・〜に先立って" },
-      { text: "on behalf of", translation: "〜を代表して・〜に代わって" },
-      { text: "take into account", translation: "〜を考慮に入れる" },
+      {
+        text: "look at",
+        translation: "〜を見る",
+        readings: ["みる"],
+      },
+      {
+        text: "wait for",
+        translation: "〜を待つ",
+        readings: ["まつ"],
+      },
+      {
+        text: "thank you",
+        translation: "ありがとう",
+        readings: ["ありがとう", "かんしゃ"],
+      },
+      {
+        text: "on time",
+        translation: "時間通りに",
+        readings: ["じかんどおり", "じかんどおりに"],
+      },
+      {
+        text: "at once",
+        translation: "すぐに・直ちに",
+        readings: ["すぐに", "すぐ", "ただちに"],
+      },
+      {
+        text: "for free",
+        translation: "無料で",
+        readings: ["むりょう", "むりょうで", "ただで"],
+      },
     ],
   },
   {
     id: "toeic-f3-2",
     genre: "toeic",
     tabMode: "func3",
-    title: "進捗・契約・合意に関する熟語",
+    title: "日常・業務基本熟語（テスト用）",
     category: "TOEIC / 熟語",
-    description: "プロジェクト進行や取引条件の交渉で使われる熟語表現",
+    description: "日常や仕事でよく使う短い基本熟語セット",
     sentences: [
-      { text: "ahead of schedule", translation: "予定より早く・前倒しで" },
-      { text: "reach an agreement", translation: "合意に達する" },
-      { text: "be subject to", translation: "〜の対象となる・〜次第である" },
-      { text: "comply with", translation: "（規則・法令などを）遵守する" },
-      { text: "in the meantime", translation: "その間に・当面は" },
-      { text: "keep track of", translation: "〜の動向を把握する・記録する" },
+      {
+        text: "get up",
+        translation: "起きる",
+        readings: ["おきる"],
+      },
+      {
+        text: "go out",
+        translation: "外出する・出かける",
+        readings: ["がいしゅつ", "がいしゅつする", "でかける"],
+      },
+      {
+        text: "turn on",
+        translation: "電源をつける",
+        readings: ["でんげんをつける", "つける"],
+      },
+      {
+        text: "find out",
+        translation: "見つける・分かる",
+        readings: ["みつける", "わかる"],
+      },
+      {
+        text: "set up",
+        translation: "準備する・設定する",
+        readings: ["じゅんびする", "じゅんび", "せっていする", "せってい"],
+      },
+      {
+        text: "look for",
+        translation: "〜を探す",
+        readings: ["さがす"],
+      },
     ],
   },
 
@@ -364,76 +536,188 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
   },
 
   // ==========================================================================
-  // Linux ジャンル - 機能2: 単語 (Tech & Debug Vocab)
+  // Linux ジャンル - 機能2: 単語 (Tech Vocab - テスト用基本用語)
   // ==========================================================================
   {
     id: "linux-f2-1",
     genre: "linux",
     tabMode: "func2",
-    title: "Linux権限・ファイルシステム用語",
+    title: "Linux基本用語（入門テスト用）",
     category: "Linux / 単語",
-    description: "source/uv.md に登場するOS権限・パス解決・マウント関連の英単語",
+    description: "動作確認しやすい短いLinux基本単語セット",
     sentences: [
-      { text: "privileges", translation: "privileges（特権・権限）" },
-      { text: "ownership", translation: "ownership（所有権）" },
-      { text: "canonicalize", translation: "canonicalize（パスなどを正規化する）" },
-      { text: "traverse", translation: "traverse（ディレクトリ等を走査・横断する）" },
-      { text: "symlink", translation: "symlink（シンボリックリンク）" },
-      { text: "permission", translation: "permission（アクセス許可・パーミッション）" },
-      { text: "gateway", translation: "gateway（ゲートウェイ・接続口）" },
+      {
+        text: "file",
+        translation: "ファイル",
+        partOfSpeech: "noun",
+        readings: ["ふぁいる"],
+      },
+      {
+        text: "user",
+        translation: "ユーザー・利用者",
+        partOfSpeech: "noun",
+        readings: ["ゆーざー", "ゆーざ", "りようしゃ"],
+      },
+      {
+        text: "path",
+        translation: "パス・経路",
+        partOfSpeech: "noun",
+        readings: ["ぱす", "けいろ"],
+      },
+      {
+        text: "root",
+        translation: "ルート・管理者",
+        partOfSpeech: "noun",
+        readings: ["るーと", "かんりしゃ"],
+      },
+      {
+        text: "link",
+        translation: "リンク・接続",
+        partOfSpeech: "noun",
+        readings: ["りんく", "せつぞく"],
+      },
+      {
+        text: "copy",
+        translation: "コピーする・複製する",
+        partOfSpeech: "verb",
+        readings: ["こぴーする", "ふくせいする"],
+      },
     ],
   },
   {
     id: "linux-f2-2",
     genre: "linux",
     tabMode: "func2",
-    title: "パッケージ管理・SDK互換性用語",
+    title: "開発基本用語（入門テスト用）",
     category: "Linux / 単語",
-    description: "source/uv.md に登場する依存解決・バイナリ互換性関連の英単語",
+    description: "プログラミングや開発で頻出する短い基本単語セット",
     sentences: [
-      { text: "dependencies", translation: "dependencies（依存関係・依存パッケージ）" },
-      { text: "registry", translation: "registry（パッケージレジストリ）" },
-      { text: "unsatisfiable", translation: "unsatisfiable（要件を満たせない・解決不能な）" },
-      { text: "compatibility", translation: "compatibility（互換性）" },
-      { text: "firmware", translation: "firmware（ファームウェア）" },
-      { text: "calibration", translation: "calibration（キャリブレーション・較正）" },
-      { text: "downgrading", translation: "downgrading（ダウングレードすること）" },
+      {
+        text: "code",
+        translation: "コード・符号",
+        partOfSpeech: "noun",
+        readings: ["こーど", "ふごう"],
+      },
+      {
+        text: "test",
+        translation: "テスト・試験",
+        partOfSpeech: "noun",
+        readings: ["てすと", "しけん"],
+      },
+      {
+        text: "test",
+        translation: "テストする・試験する",
+        partOfSpeech: "verb",
+        readings: ["てすとする", "しけんする"],
+      },
+      {
+        text: "port",
+        translation: "ポート・接続口",
+        partOfSpeech: "noun",
+        readings: ["ぽーと", "せつぞくぐち"],
+      },
+      {
+        text: "host",
+        translation: "ホスト",
+        partOfSpeech: "noun",
+        readings: ["ほすと"],
+      },
+      {
+        text: "data",
+        translation: "データ・資料",
+        partOfSpeech: "noun",
+        readings: ["でーた", "しりょう"],
+      },
+      {
+        text: "log",
+        translation: "ログ・記録",
+        partOfSpeech: "noun",
+        readings: ["ろぐ", "きろく"],
+      },
     ],
   },
 
   // ==========================================================================
-  // Linux ジャンル - 機能3: 熟語 (Tech Phrases)
+  // Linux ジャンル - 機能3: 熟語 (Tech Phrases - テスト用基本フレーズ)
   // ==========================================================================
   {
     id: "linux-f3-1",
     genre: "linux",
     tabMode: "func3",
-    title: "デバッグ・環境構築の頻出表現",
+    title: "開発操作フレーズ（テスト用）",
     category: "Linux / 熟語",
-    description: "source/uv.md で使われている技術解説・トラブル解消の定型フレーズ",
+    description: "動作確認しやすい短い開発操作フレーズセット",
     sentences: [
-      { text: "root privileges", translation: "root権限（管理者特権）" },
-      { text: "directory ownership", translation: "ディレクトリの所有権" },
-      { text: "setup roadblocks", translation: "セットアップ上の障壁・詰まりポイント" },
-      { text: "package registry", translation: "パッケージレジストリ" },
-      { text: "pre-built binary wheels", translation: "事前ビルド済みのバイナリwheel" },
-      { text: "compile manually from source", translation: "ソースから手動でコンパイルする" },
+      {
+        text: "run test",
+        translation: "テストを実行する",
+        readings: ["てすとをじっこうする", "てすとじっこう"],
+      },
+      {
+        text: "open file",
+        translation: "ファイルを開く",
+        readings: ["ふぁいるをひらく", "ひらく"],
+      },
+      {
+        text: "stop server",
+        translation: "サーバーを停止する",
+        readings: ["さーばーをていしする", "さーばーをとめる", "ていしする"],
+      },
+      {
+        text: "check log",
+        translation: "ログを確認する",
+        readings: ["ろぐをかくにんする", "ろぐかくにん", "かくにんする"],
+      },
+      {
+        text: "build app",
+        translation: "アプリをビルドする",
+        readings: ["あぷりをびるどする", "びるどする"],
+      },
+      {
+        text: "fix bug",
+        translation: "バグを修正する",
+        readings: ["ばぐをしゅうせいする", "ばぐをなおす", "しゅうせいする"],
+      },
     ],
   },
   {
     id: "linux-f3-2",
     genre: "linux",
     tabMode: "func3",
-    title: "Dockerマウント・ロック回避表現",
+    title: "コマンド操作表現（テスト用）",
     category: "Linux / 熟語",
-    description: "source/uv.md のコンテナ・マウントトラブル解消に関する英語表現",
+    description: "端末操作でよく使う短い英語フレーズセット",
     sentences: [
-      { text: "Device or resource busy", translation: "デバイスまたはリソースがビジー状態です" },
-      { text: "active storage mount point", translation: "アクティブなストレージマウントポイント" },
-      { text: "bind-mounting a volume", translation: "ボリュームをバインドマウントすること" },
-      { text: "move it out of the way", translation: "邪魔にならない場所へ退避させる" },
-      { text: "drops the filesystem handles", translation: "ファイルシステムのハンドルを解放する" },
-      { text: "without interference", translation: "干渉を受けることなく" },
+      {
+        text: "save file",
+        translation: "ファイルを保存する",
+        readings: ["ふぁいるをほぞんする", "ほぞんする"],
+      },
+      {
+        text: "read log",
+        translation: "ログを読む",
+        readings: ["ろぐをよむ", "よむ"],
+      },
+      {
+        text: "make dir",
+        translation: "ディレクトリを作る",
+        readings: ["でぃれくとりをつくる", "ふぉるだをつくる"],
+      },
+      {
+        text: "show path",
+        translation: "パスを表示する",
+        readings: ["ぱすをひょうじする", "ひょうじする"],
+      },
+      {
+        text: "start app",
+        translation: "アプリを起動する",
+        readings: ["あぷりをきどうする", "きどうする"],
+      },
+      {
+        text: "git pull",
+        translation: "変更を取得する",
+        readings: ["へんこうをしゅとくする", "ぷるする", "ぷる"],
+      },
     ],
   },
 

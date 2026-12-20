@@ -76,7 +76,7 @@ jobs:
         id: meta
         run: |
           HASH=$(sha256sum Dockerfile | cut -c1-16)
-          echo "tag=ghcr.io/imakuma-ryoichi/tauri-builder:${HASH}" >> $GITHUB_OUTPUT
+          echo "tag=ghcr.io/r4-ichi/tauri-builder:${HASH}" >> $GITHUB_OUTPUT
 
       - name: Check if image exists
         id: check-image
