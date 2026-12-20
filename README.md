@@ -145,6 +145,8 @@ just dev-desktop
 ├── Dockerfile              # CI (GitHub Actions) の Tauri ビルド専用 Dockerfile
 ├── config/
 │   └── theme.yaml          # フォント・文字サイズ・配色テーマ設定
+├── user-data/              # ローカル個人教材置き場 (.gitignore / .dockerignore 除外対象)
+│   └── sample-words.csv    # CSV インポート書式サンプル (これのみ Git 追跡)
 ├── justfile                # 開発・Docker・ビルド・検証タスク定義
 ├── setup.sh                # ローカル初回環境構築スクリプト
 └── toeic-typing-app/
@@ -152,17 +154,44 @@ just dev-desktop
     ├── src/
     │   ├── App.tsx                 # ヘッダー・ジャンル/タブ切替・記録タブ
     │   ├── components/
-    │   │   └── LongTextTyping.tsx  # 開始画面・英和/和英タイピング・Enter提出・ヒント
+    │   │   └── LongTextTyping.tsx  # 開始画面・インポート・英和/和英タイピング
     │   ├── data/
     │   │   └── practicalTexts.ts   # 教材データ（単語/熟語・品詞・かな正解候補）
     │   └── utils/
+    │       ├── importTexts.ts      # CSV / JSON 教材インポートパーサー
     │       └── romaji.ts           # ローマ字揺れ判定・別解照合・かなプレビュー変換
     └── src-tauri/                  # Tauri v2 (Rust) バックエンド設定・ソース
 ```
 
 ---
 
-## 5. オフライン環境での利用について
+## 5. 教材データのインポート（CSV / JSON）
+
+著作権に配慮し、リポジトリには最小限の自作サンプルのみを同梱しています。ご自身の単語・熟語データはローカルからインポートして利用できます（完全オフライン・ブラウザ `localStorage` 保存）。
+
+- **ローカル教材ファイルの保護**:
+  - `user-data/` に置いたファイルは `.gitignore` および `.dockerignore` で自動除外されます（書式見本の `user-data/sample-words.csv` のみ追跡対象）。
+- **インポート手順**:
+  1. 「単語」または「熟語」の開始画面で **「📥 教材をインポート (CSV/JSON)」** を開く。
+  2. CSV / JSON ファイルを選択またはドラッグ＆ドロップする。
+  3. プレビューとセット名を確認して **「このセットを追加」** を押す。
+  - ※ 不要になったカスタムセットは、セット選択欄横の「🗑️ 削除」から消去できます。
+
+#### CSV 書式例（`user-data/sample-words.csv`）
+```csv
+text,partOfSpeech,translation,readings
+book,名詞,本,ほん
+book,動詞,予約する,よやくする|よやく
+plan,名詞,計画,けいかく|よてい
+plan,動詞,計画する,けいかくする
+look at,,〜を見る,みる
+```
+- `partOfSpeech`: `名詞` / `動詞` / `形容詞` / `副詞`（英語 `noun` / `verb` 等や空欄も可）
+- `readings`: 英和モード用のひらがな正解候補。複数ある場合は `|` や `/` で区切り
+
+---
+
+## 6. オフライン環境での利用について
 
 本アプリは外部 CDN への通信を一切行わない構成になっており、**完全オフラインで動作します**。
 
@@ -174,7 +203,7 @@ just dev-desktop
 
 ---
 
-## 6. 商標・権利表記およびライセンス (Licenses & Rights)
+## 7. 商標・権利表記およびライセンス (Licenses & Rights)
 
 ### 主要オープンソースソフトウェアのライセンス (Third-Party OSS)
 
@@ -186,7 +215,25 @@ just dev-desktop
 | **TypeScript** | Microsoft Corporation | Apache License 2.0 |
 
 ### 本プロジェクトのライセンス (License)
-本リポジトリ内のソースコードは、[MIT License](https://opensource.org/licenses/MIT) の下で公開・提供されています。
+
+本リポジトリは、**ソースコード**と**教材データ**でライセンスを分けて管理しています。
+
+| 対象 | ライセンス | 詳細 |
+|---|---|---|
+| **ソースコード・ドキュメント**（`src/data/` を除く） | MIT License | [LICENSE](./LICENSE) |
+| **教材データ**（`toeic-typing-app/src/data/`・`user-data/sample-words.csv`） | CC BY-SA 4.0 | [DATA_LICENSE.md](./DATA_LICENSE.md) |
+
+---
+
+## 8. GitHub Pages デプロイ
+
+`.github/workflows/deploy-pages.yml` により、`main` ブランチへの push（または Actions タブからの手動実行）で GitHub Pages へ自動ビルド・デプロイされます。
+
+- **公開 URL**: `https://imakuma-ryoichi.github.io/toeic-typing-app/`
+- **初回設定手順**:
+  1. GitHub リポジトリの **Settings → Pages** を開く。
+  2. **Build and deployment → Source** を **GitHub Actions** に変更する。
+  3. `main` ブランチへ push（または **Actions → Deploy to GitHub Pages → Run workflow** を実行）すると公開されます。
 
 ---
 

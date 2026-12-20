@@ -9,3 +9,7 @@
 .env.local
 
 node_modules/
+
+# ユーザー専用教材データ（ローカルのみ・Git管理外）
+user-data/*
+!user-data/sample-words.csv

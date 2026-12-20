@@ -7,6 +7,7 @@ import {
 } from "./components/LongTextTyping";
 import {
   PART_OF_SPEECH_LABELS,
+  PracticalText,
   SelectableTypingGenre,
   TranslationDirection,
   TypingGenre,
@@ -43,6 +44,7 @@ type Theme = "light" | "slate";
 
 const SESSIONS_STORAGE_KEY = "toeic_typing_session_records_v2";
 const MISTAKES_STORAGE_KEY = "toeic_typing_mistake_records_v1";
+const CUSTOM_TEXTS_STORAGE_KEY = "toeic_typing_custom_texts_v1";
 
 type AnalyticsFilterTabId = "all" | "func2" | "func3";
 type AnalyticsDirectionFilterId = "all" | TranslationDirection;
@@ -159,6 +161,22 @@ function App() {
     return [];
   });
 
+  // ユーザーがインポートした教材セット（localStorage永続化・完全ローカル）
+  const [customTexts, setCustomTexts] = useState<PracticalText[]>(() => {
+    try {
+      const saved = localStorage.getItem(CUSTOM_TEXTS_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed;
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return [];
+  });
+
   const genreMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -180,6 +198,17 @@ function App() {
       // ignore storage errors
     }
   }, [mistakes]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        CUSTOM_TEXTS_STORAGE_KEY,
+        JSON.stringify(customTexts)
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [customTexts]);
 
   // メニュー外クリックでジャンルメニューを閉じる
   useEffect(() => {
@@ -210,6 +239,14 @@ function App() {
 
   const handleMistakeRecord = (record: MistakeRecord) => {
     setMistakes((prev) => [record, ...prev]);
+  };
+
+  const handleAddCustomText = (text: PracticalText) => {
+    setCustomTexts((prev) => [text, ...prev]);
+  };
+
+  const handleDeleteCustomText = (id: string) => {
+    setCustomTexts((prev) => prev.filter((item) => item.id !== id));
   };
 
   const handleResetRecords = () => {
@@ -584,8 +621,11 @@ function App() {
             genre={genre}
             tabMode={activeTab as TypingTabMode}
             sessions={sessions}
+            customTexts={customTexts}
             onSessionComplete={handleSessionComplete}
             onMistakeRecord={handleMistakeRecord}
+            onAddCustomText={handleAddCustomText}
+            onDeleteCustomText={handleDeleteCustomText}
           />
         )}
       </main>

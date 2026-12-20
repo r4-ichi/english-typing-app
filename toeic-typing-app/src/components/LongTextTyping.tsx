@@ -1,12 +1,19 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import type { ChangeEvent, DragEvent } from "react";
 import {
   PART_OF_SPEECH_LABELS,
   PartOfSpeech,
   PRACTICAL_TEXTS,
+  PracticalText,
   TranslationDirection,
   TypingGenre,
   TypingTabMode,
 } from "../data/practicalTexts";
+import {
+  ParsedImportResult,
+  parseImportedFile,
+  SAMPLE_CSV_TEMPLATE,
+} from "../utils/importTexts";
 import {
   matchMultiRomajiSubmit,
   romajiToHiraganaPreview,
@@ -61,8 +68,11 @@ interface LongTextTypingProps {
   tabMode?: TypingTabMode;
   goals?: UserGoals;
   sessions?: SessionRecord[];
+  customTexts?: PracticalText[];
   onSessionComplete?: (record: SessionRecord) => void;
   onMistakeRecord?: (mistake: MistakeRecord) => void;
+  onAddCustomText?: (text: PracticalText) => void;
+  onDeleteCustomText?: (id: string) => void;
 }
 
 function formatCurrentTimestamp(): string {
@@ -152,12 +162,25 @@ export function LongTextTyping({
   tabMode = "func2",
   goals = DEFAULT_GOALS,
   sessions = [],
+  customTexts = [],
   onSessionComplete,
   onMistakeRecord,
+  onAddCustomText,
+  onDeleteCustomText,
 }: LongTextTypingProps) {
   const [phase, setPhase] = useState<TypingPhase>("start");
   const [direction, setDirection] = useState<TranslationDirection>("en-to-ja");
   const [selectedTextIdx, setSelectedTextIdx] = useState<number>(0);
+
+  // インポートパネル状態
+  const [isImportOpen, setIsImportOpen] = useState<boolean>(false);
+  const [isDraggingFile, setIsDraggingFile] = useState<boolean>(false);
+  const [importDraft, setImportDraft] = useState<ParsedImportResult | null>(
+    null
+  );
+  const [importTitle, setImportTitle] = useState<string>("");
+  const [importError, setImportError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // 1問ごとの回答状態
   const [currentItemIdx, setCurrentItemIdx] = useState<number>(0);
@@ -179,16 +202,22 @@ export function LongTextTyping({
   const activeCharRef = useRef<HTMLSpanElement>(null);
   const errorTimeoutRef = useRef<number | null>(null);
 
-  // 現在のジャンル・分野（単語 / 熟語）に対応するセット一覧を抽出
+  // 現在のジャンル・分野（単語 / 熟語）に対応するセット一覧を抽出（カスタム教材を先頭に表示）
   const filteredTexts = useMemo(() => {
     const targetGenre = genre === "toeic-recall" ? "toeic" : genre;
-    const matched = PRACTICAL_TEXTS.filter(
+    const allTexts = [...customTexts, ...PRACTICAL_TEXTS];
+    const matched = allTexts.filter(
       (t) => t.genre === targetGenre && t.tabMode === tabMode
     );
     return matched.length > 0 ? matched : PRACTICAL_TEXTS;
-  }, [genre, tabMode]);
+  }, [customTexts, genre, tabMode]);
 
-  const currentText = filteredTexts[selectedTextIdx] || filteredTexts[0];
+  const safeTextIdx = Math.min(
+    selectedTextIdx,
+    Math.max(0, filteredTexts.length - 1)
+  );
+  const currentText = filteredTexts[safeTextIdx] || filteredTexts[0];
+  const isCurrentCustom = currentText.id.startsWith("custom-");
   const sentences = currentText.sentences;
   const currentSentence = sentences[currentItemIdx] || sentences[0];
   const tabMeta = TAB_MODE_LABELS[tabMode];
@@ -267,14 +296,111 @@ export function LongTextTyping({
     setPhase("playing");
   }, [selectedTextIdx, filteredTexts.length, resetPlayingState]);
 
-  // ジャンルや分野（単語 / 熟語）が切り替わったらセットを再抽選し、開始画面へ戻る
+  // ジャンルや分野（単語 / 熟語）が切り替わったらセットを先頭に戻し、開始画面へ戻る
   useEffect(() => {
-    setSelectedTextIdx((previousIndex) =>
-      getRandomTextIndex(filteredTexts.length, previousIndex)
-    );
+    setSelectedTextIdx(0);
+    setIsImportOpen(false);
+    setImportDraft(null);
+    setImportError(null);
     resetPlayingState();
     setPhase("start");
-  }, [genre, tabMode, filteredTexts.length, resetPlayingState]);
+  }, [genre, tabMode, resetPlayingState]);
+
+  // CSV / JSON ファイル読み込み処理
+  const handleLoadImportFile = useCallback((file: File) => {
+    setImportError(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const text = typeof reader.result === "string" ? reader.result : "";
+        const parsed = parseImportedFile(file.name, text);
+        if (parsed.sentences.length === 0) {
+          setImportDraft(null);
+          setImportError(
+            "有効な問題行が見つかりませんでした。text と translation 列を確認してください。"
+          );
+          return;
+        }
+        setImportDraft(parsed);
+        setImportTitle(parsed.suggestedTitle);
+      } catch (err) {
+        setImportDraft(null);
+        setImportError(
+          err instanceof Error ? err.message : "ファイルの読み込みに失敗しました。"
+        );
+      }
+    };
+    reader.onerror = () => {
+      setImportDraft(null);
+      setImportError("ファイルの読み取り中にエラーが発生しました。");
+    };
+    reader.readAsText(file, "UTF-8");
+  }, []);
+
+  const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      handleLoadImportFile(file);
+    }
+    e.target.value = "";
+  };
+
+  const handleDropFile = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDraggingFile(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      handleLoadImportFile(file);
+    }
+  };
+
+  const handleConfirmImport = () => {
+    if (!importDraft || !onAddCustomText) return;
+    const targetGenre: TypingGenre =
+      genre === "toeic-recall" ? "toeic" : genre;
+    const trimmedTitle =
+      importTitle.trim() || importDraft.suggestedTitle || "インポート教材";
+
+    const newText: PracticalText = {
+      id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      genre: targetGenre,
+      tabMode,
+      title: trimmedTitle,
+      category: `${getGenreDisplayName(targetGenre)} / インポート`,
+      description:
+        importDraft.description || "ローカルからインポートした教材セット",
+      sentences: importDraft.sentences,
+    };
+
+    onAddCustomText(newText);
+    setSelectedTextIdx(0);
+    setImportDraft(null);
+    setImportTitle("");
+    setImportError(null);
+    setIsImportOpen(false);
+  };
+
+  const handleDeleteCurrentCustomSet = () => {
+    if (!isCurrentCustom || !onDeleteCustomText) return;
+    if (window.confirm(`「${currentText.title}」を削除しますか？`)) {
+      onDeleteCustomText(currentText.id);
+      setSelectedTextIdx(0);
+    }
+  };
+
+  const handleDownloadSampleCsv = () => {
+    const blob = new Blob([SAMPLE_CSV_TEMPLATE], {
+      type: "text/csv;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "sample-words.csv";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
 
   // 長い語句が横幅を超えた場合のみ、アクティブ文字をレーン中央へスクロール追従
   useEffect(() => {
@@ -372,8 +498,9 @@ export function LongTextTyping({
         setHintRevealed(false);
       }
     } else {
-      // 誤提出：提出ミスを加算（Backspace 編集回数とは分離）
+      // 誤提出：提出ミスを加算し、入力を全クリアして打ち直しやすくする
       setWrongSubmitCount((prev) => prev + 1);
+      setCurrentInput("");
       setSubmitFeedback("wrong");
       triggerErrorFlash();
 
@@ -670,12 +797,7 @@ export function LongTextTyping({
 
       if (isTyped) {
         displayChar = typedChar;
-        if (submitFeedback === "wrong") {
-          charState =
-            typedChar === expectedChar ? "char-correct" : "char-incorrect";
-        } else {
-          charState = "char-draft";
-        }
+        charState = "char-draft";
       } else if (expectedChar === " ") {
         displayChar = " ";
       } else {
@@ -692,7 +814,7 @@ export function LongTextTyping({
         isCurrent,
       };
     });
-  }, [isEnToJa, currentSentence, currentInput, submitFeedback]);
+  }, [isEnToJa, currentSentence, currentInput]);
 
   return (
     <div className={`longtext-container tab-mode-${tabMode}`}>
@@ -718,6 +840,32 @@ export function LongTextTyping({
               </div>
               <h2 className="start-screen-title">{currentText.title}</h2>
               <p className="start-screen-desc">{currentText.description}</p>
+
+              {/* セット直接選択＆カスタムセット削除 */}
+              <div className="start-set-toolbar">
+                <select
+                  className="start-set-select"
+                  aria-label="出題セットを選択"
+                  value={safeTextIdx}
+                  onChange={(e) => setSelectedTextIdx(Number(e.target.value))}
+                >
+                  {filteredTexts.map((t, idx) => (
+                    <option key={t.id} value={idx}>
+                      {t.id.startsWith("custom-") ? "★ [インポート] " : ""}
+                      {t.title}（{t.sentences.length}問）
+                    </option>
+                  ))}
+                </select>
+                {isCurrentCustom && onDeleteCustomText && (
+                  <button
+                    type="button"
+                    className="btn-secondary-action btn-delete-set"
+                    onClick={handleDeleteCurrentCustomSet}
+                  >
+                    🗑️ 削除
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* 英和 / 和英 のモード選択カード */}
@@ -776,6 +924,20 @@ export function LongTextTyping({
                   🔀 別のセットに変更
                 </button>
               )}
+              {onAddCustomText && (
+                <button
+                  type="button"
+                  className={`btn-secondary-action ${
+                    isImportOpen ? "is-hint-active" : ""
+                  }`}
+                  onClick={() => {
+                    setIsImportOpen((prev) => !prev);
+                    setImportError(null);
+                  }}
+                >
+                  📥 教材をインポート (CSV/JSON)
+                </button>
+              )}
               <button
                 type="button"
                 className="btn-primary-action start-launch-btn"
@@ -784,6 +946,140 @@ export function LongTextTyping({
                 {directionMeta.short}モードでスタート (Enter) →
               </button>
             </div>
+
+            {isImportOpen && onAddCustomText && (
+              <div className="import-panel">
+                <div className="import-panel-header">
+                  <div>
+                    <h3>教材ファイルをインポート（完全ローカル保存）</h3>
+                    <p>
+                      CSV / JSON をこのブラウザ（localStorage）に保存して、
+                      <strong>
+                        {getGenreDisplayName(genre)} / {tabMeta.fieldName}
+                      </strong>{" "}
+                      のセットとして追加します。外部送信は行いません。
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-secondary-action"
+                    onClick={handleDownloadSampleCsv}
+                  >
+                    📄 テンプレートCSVを保存
+                  </button>
+                </div>
+
+                <div
+                  className={`import-dropzone ${
+                    isDraggingFile ? "is-dragging" : ""
+                  }`}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDraggingFile(true);
+                  }}
+                  onDragLeave={() => setIsDraggingFile(false)}
+                  onDrop={handleDropFile}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".csv,.json,.txt"
+                    hidden
+                    onChange={handleFileInputChange}
+                  />
+                  <span className="dropzone-main">
+                    ここをクリックしてファイルを選択、またはドラッグ＆ドロップ
+                  </span>
+                  <span className="dropzone-sub">
+                    対応形式: CSV（text,partOfSpeech,translation,readings）/ JSON
+                  </span>
+                </div>
+
+                {importError && (
+                  <div className="import-error-msg" role="alert">
+                    {importError}
+                  </div>
+                )}
+
+                {importDraft && (
+                  <div className="import-preview-box">
+                    <div className="import-title-row">
+                      <label className="import-title-label">
+                        セット名:
+                        <input
+                          type="text"
+                          className="import-title-input"
+                          value={importTitle}
+                          onChange={(e) => setImportTitle(e.target.value)}
+                          placeholder="セット名を入力"
+                        />
+                      </label>
+                      <span className="start-count-badge">
+                        {importDraft.sentences.length} 問を検出
+                      </span>
+                    </div>
+
+                    <ul className="import-preview-list">
+                      {importDraft.sentences.slice(0, 3).map((item, idx) => (
+                        <li key={idx}>
+                          {item.partOfSpeech && (
+                            <span
+                              className={`pos-badge pos-${item.partOfSpeech}`}
+                            >
+                              {PART_OF_SPEECH_LABELS[item.partOfSpeech]}
+                            </span>
+                          )}
+                          <strong className="preview-word">{item.text}</strong>
+                          <span className="preview-arrow">→</span>
+                          <span>{item.translation}</span>
+                          {item.readings && item.readings.length > 0 && (
+                            <span className="preview-readings">
+                              （かな: {item.readings.join(" / ")}）
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                      {importDraft.sentences.length > 3 && (
+                        <li className="preview-more">
+                          … ほか {importDraft.sentences.length - 3} 問
+                        </li>
+                      )}
+                    </ul>
+
+                    {importDraft.warnings.length > 0 && (
+                      <div className="import-warning-msg">
+                        {importDraft.warnings.slice(0, 3).join(" / ")}
+                        {importDraft.warnings.length > 3
+                          ? `（ほか ${importDraft.warnings.length - 3} 件）`
+                          : ""}
+                      </div>
+                    )}
+
+                    <div className="import-panel-actions">
+                      <button
+                        type="button"
+                        className="btn-secondary-action"
+                        onClick={() => {
+                          setImportDraft(null);
+                          setImportTitle("");
+                          setImportError(null);
+                        }}
+                      >
+                        キャンセル
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-primary-action"
+                        onClick={handleConfirmImport}
+                      >
+                        このセットを追加
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="start-shortcut-hint">
               ← / → キーで英和・和英を切替 ・ Enter で開始 ・ プレイ中は Enter
@@ -1073,11 +1369,9 @@ export function LongTextTyping({
                         {currentInput.split("").map((ch, idx) => (
                           <span
                             key={idx}
-                            className={`typing-char ${
-                              submitFeedback === "wrong"
-                                ? "char-incorrect"
-                                : "char-draft"
-                            } ${ch === " " ? "char-space" : ""}`}
+                            className={`typing-char char-draft ${
+                              ch === " " ? "char-space" : ""
+                            }`}
                           >
                             {ch}
                           </span>
@@ -1139,9 +1433,7 @@ export function LongTextTyping({
 
               {submitFeedback === "wrong" ? (
                 <div className="submit-feedback-banner" role="alert">
-                  {isEnToJa
-                    ? "不正解です — Backspace で修正して Enter で再提出（Tab でヒント）"
-                    : "一致しない文字があります — Backspace で修正して Enter で再提出（Tab でヒント）"}
+                  不正解です — もう一度入力して Enter で提出（Tab でヒント）
                 </div>
               ) : (
                 !isEnToJa && (
