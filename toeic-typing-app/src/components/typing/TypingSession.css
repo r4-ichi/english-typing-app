@@ -1,0 +1,101 @@
+/* ==========================================================================
+   TypingSession.css - タイピング系3画面の共通枠・ボタン・エラーアニメーション
+   ========================================================================== */
+
+.typing-session-container {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.typing-stage-card {
+  width: 100%;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 2.25rem 2.5rem;
+  position: relative;
+  overflow: hidden;
+  min-height: 290px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  user-select: none;
+}
+
+.typing-stage-card.is-start-phase {
+  padding: 0;
+  border-radius: 0;
+  background-color: var(--bg-app);
+  border: none;
+  min-height: auto;
+  transition: none;
+}
+
+/* ミスタイプ時の赤フラッシュ ＆ シェイク */
+.typing-stage-card.mistake-flash {
+  animation: stageMistakeShake 0.25s ease-in-out;
+  border-color: #ef4444;
+}
+
+@keyframes stageMistakeShake {
+  0% {
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.45);
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+    transform: translateX(0);
+  }
+}
+
+.btn-secondary-action {
+  background-color: var(--bg-app);
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-secondary-action:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+.btn-secondary-action.is-hint-active {
+  color: var(--char-caret);
+  border-color: var(--char-caret);
+  background-color: var(--char-target-bg);
+}
+
+.btn-primary-action {
+  background-color: var(--char-caret);
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.5rem 1.25rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+}
+
+.btn-primary-action:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
