@@ -12,18 +12,14 @@
   color: var(--text-primary);
 }
 
-/* 共通：四角い等幅タグ */
+/* 共通：等幅ラベル（囲い枠なし） */
 .start-mono-tag,
 .start-key-tag {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-weight: 700;
   line-height: 1.2;
-  padding: 0.16rem 0.48rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: 0;
-  background-color: transparent;
-  color: var(--text-primary);
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
@@ -95,16 +91,6 @@
   font-weight: 500;
 }
 
-.start-selected-mark {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  padding: 0.12rem 0.4rem;
-  border: 1px solid currentColor;
-  border-radius: 0;
-}
-
 /* 出題形式選択グリッド（1px 実線区切り・2列） */
 .start-mode-grid {
   width: 100%;
@@ -116,12 +102,13 @@
 
 .start-mode-option {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.65rem;
-  padding: 1.25rem 1.35rem;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1.85rem 1.35rem;
   background-color: var(--bg-app);
-  color: var(--text-primary);
+  color: var(--text-muted);
   border: none;
   border-right: 1px solid var(--border-subtle);
   border-radius: 0;
@@ -135,6 +122,7 @@
 
 .start-mode-option:hover:not(.is-selected) {
   background-color: var(--bg-card);
+  color: var(--text-primary);
 }
 
 .start-mode-option:focus-visible {
@@ -142,77 +130,32 @@
   outline-offset: -1px;
 }
 
-.start-mode-option-top {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.start-mode-label-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
 .start-mode-title {
-  font-size: 1rem;
+  position: relative;
+  font-size: 1.05rem;
   font-weight: 700;
   color: inherit;
 }
 
-.start-mode-desc {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  line-height: 1.45;
-}
-
-.start-mode-preview {
-  width: 100%;
-  margin-top: 0.15rem;
-  padding: 0.45rem 0.65rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: 0;
-  background-color: transparent;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-}
-
-.start-preview-prompt {
-  font-weight: 700;
-  color: inherit;
-}
-
-.start-preview-arrow,
-.start-preview-answer {
-  color: var(--text-muted);
-}
-
-/* 選択状態：背景と文字色の完全反転 */
+/* 選択状態：文字の下に2px実線の下線 */
 .start-mode-option.is-selected {
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+}
+
+.start-mode-option.is-selected .start-mode-title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5px;
+  height: 2px;
   background-color: var(--text-primary);
-  color: var(--bg-app);
 }
 
 .start-mode-option.is-selected .start-key-tag {
-  border-color: var(--bg-app);
-  color: var(--bg-app);
-}
-
-.start-mode-option.is-selected .start-mode-desc,
-.start-mode-option.is-selected .start-preview-arrow,
-.start-mode-option.is-selected .start-preview-answer {
-  color: var(--bg-app);
-  opacity: 0.82;
-}
-
-.start-mode-option.is-selected .start-mode-preview {
-  border-color: var(--bg-app);
+  color: var(--text-primary);
+  opacity: 0.75;
 }
 
 /* アクションコマンドバー（中央配置・大きめスタートボタン） */
@@ -222,8 +165,7 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 0.75rem;
-  padding: 1.5rem 1.35rem;
-  border-bottom: 1px solid var(--border-subtle);
+  padding: 1.65rem 1.35rem;
   background-color: var(--bg-app);
 }
 
@@ -260,21 +202,6 @@
 .start-cmd-btn.is-primary:hover,
 .start-cmd-btn.is-active:hover {
   opacity: 0.88;
-}
-
-/* フッターショートカット帯 */
-.start-shortcut-bar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 1.25rem;
-  padding: 0.65rem 1.35rem;
-  background-color: var(--bg-card);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  letter-spacing: 0.04em;
 }
 
 @media (max-width: 768px) {

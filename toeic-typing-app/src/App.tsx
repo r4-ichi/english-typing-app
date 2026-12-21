@@ -12,6 +12,7 @@ type FunctionTabId = "func2" | "func3" | "func5";
 
 interface TabItemInfo {
   id: FunctionTabId;
+  code: string;
   label: string;
   subLabel: string;
 }
@@ -19,16 +20,19 @@ interface TabItemInfo {
 const TABS_CONFIG: TabItemInfo[] = [
   {
     id: "func2",
+    code: "01",
     label: "単語",
     subLabel: "Words",
   },
   {
     id: "func3",
+    code: "02",
     label: "熟語",
     subLabel: "Phrases",
   },
   {
     id: "func5",
+    code: "03",
     label: "記録",
     subLabel: "Records",
   },
@@ -42,11 +46,11 @@ const MISTAKES_STORAGE_KEY = "toeic_typing_mistake_records_v1";
 function getGenreBadgeLabel(g: TypingGenre): string {
   switch (g) {
     case "toeic":
-      return "TOEIC";
+      return "English";
     case "linux":
       return "情報・IT";
     case "toeic-recall":
-      return "TOEIC 和英";
+      return "English 和英";
     default:
       return g;
   }
@@ -170,11 +174,11 @@ function App() {
                 onClick={() => handleSelectGenre("toeic")}
               >
                 <div className="genre-item-top">
-                  <span className="genre-item-title">TOEIC ビジネス系</span>
+                  <span className="genre-item-title">English</span>
                   {genre === "toeic" && <span className="genre-check">✓</span>}
                 </div>
                 <span className="genre-item-desc">
-                  TOEIC頻出の単語・熟語（英和・和英対応）
+                  英語の単語・熟語（英和・和英対応）
                 </span>
               </button>
 
@@ -197,8 +201,8 @@ function App() {
           )}
         </div>
 
-        {/* 上部バーの機能タブナビゲーション */}
-        <nav className="ribbon-nav" aria-label="機能ナビゲーション">
+        {/* 上部バーの分野タブナビゲーション（スタート画面と同じ 1px 実線・反転選択 UI） */}
+        <nav className="ribbon-nav" aria-label="分野ナビゲーション">
           {TABS_CONFIG.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -208,6 +212,7 @@ function App() {
                 className={`ribbon-tab-btn ${isActive ? "active" : ""}`}
                 onClick={() => setActiveTab(tab.id)}
               >
+                <span className="ribbon-tab-tag">{tab.code}</span>
                 <span className="ribbon-tab-title">{tab.label}</span>
                 <span className="ribbon-tab-sub">{tab.subLabel}</span>
               </button>

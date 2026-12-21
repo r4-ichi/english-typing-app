@@ -120,25 +120,8 @@ export function StartScreen({
                   }`}
                   onClick={() => onSelectDirection(dirKey)}
                 >
-                  <div className="start-mode-option-top">
-                    <div className="start-mode-label-group">
-                      <span className="start-key-tag">{meta.keyTag}</span>
-                      <span className="start-mode-title">{meta.title}</span>
-                    </div>
-                    {isSelected && (
-                      <span className="start-selected-mark">SELECTED</span>
-                    )}
-                  </div>
-                  <p className="start-mode-desc">{meta.description}</p>
-                  <div className="start-mode-preview">
-                    <span className="start-preview-prompt">
-                      {meta.samplePrompt}
-                    </span>
-                    <span className="start-preview-arrow">→</span>
-                    <span className="start-preview-answer">
-                      {meta.sampleAnswer}
-                    </span>
-                  </div>
+                  <span className="start-key-tag">{meta.keyTag}</span>
+                  <span className="start-mode-title">{meta.title}</span>
                 </button>
               );
             }
@@ -154,12 +137,6 @@ export function StartScreen({
           >
             {directionMeta.short}モードでスタート [Enter] →
           </button>
-        </div>
-
-        <div className="start-shortcut-bar">
-          <span>[←/→] / [A/B] MODE</span>
-          <span>[ENTER] START</span>
-          <span>[TAB] HINT</span>
         </div>
       </div>
     </div>

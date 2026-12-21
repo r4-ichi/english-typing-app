@@ -137,11 +137,11 @@ export function getRandomTextIndex(
 export function getGenreDisplayName(genre: TypingGenre): string {
   switch (genre) {
     case "toeic":
-      return "TOEIC";
+      return "English";
     case "linux":
       return "情報・IT";
     case "toeic-recall":
-      return "TOEIC";
+      return "English";
     default:
       return genre;
   }

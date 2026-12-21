@@ -45,7 +45,7 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     genre: "toeic",
     tabMode: "func1",
     title: "ビジネスメールの基本挨拶",
-    category: "TOEIC / 日本語タイピング",
+    category: "English / 日本語タイピング",
     description: "日常業務の連絡や資料送付で頻出する日本語フレーズ（ローマ字入力・揺れ対応）",
     sentences: [
       {
@@ -71,7 +71,7 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     genre: "toeic",
     tabMode: "func1",
     title: "プロジェクト進捗・スケジュール連絡",
-    category: "TOEIC / 日本語タイピング",
+    category: "English / 日本語タイピング",
     description: "プロジェクトの進行状況や日程調整に関する日本語フレーズ",
     sentences: [
       {
@@ -93,7 +93,7 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     genre: "toeic",
     tabMode: "func1",
     title: "顧客対応・問い合わせ回答",
-    category: "TOEIC / 日本語タイピング",
+    category: "English / 日本語タイピング",
     description: "カスタマーサポートや発送案内に関する日本語フレーズ",
     sentences: [
       {
@@ -119,7 +119,7 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     genre: "toeic",
     tabMode: "func2",
     title: "基本英単語（名詞・動詞の使い分け）",
-    category: "TOEIC / 単語",
+    category: "English / 単語",
     description: "同じスペルで名詞・動詞の意味が変わる基本単語を品詞ごとに分けたセット",
     sentences: [
       {
@@ -171,7 +171,7 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     genre: "toeic",
     tabMode: "func2",
     title: "オフィス基本単語（動詞・名詞）",
-    category: "TOEIC / 単語",
+    category: "English / 単語",
     description: "日常や職場でよく使う基本的な短い英単語セット",
     sentences: [
       {
@@ -223,7 +223,7 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     genre: "toeic",
     tabMode: "func2",
     title: "日常・ビジネス基本単語（テスト用）",
-    category: "TOEIC / 単語",
+    category: "English / 単語",
     description: "買い物や連絡で使う易しい基本英単語セット",
     sentences: [
       {
@@ -275,7 +275,7 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     genre: "toeic",
     tabMode: "func2",
     title: "会議・スケジュール頻出",
-    category: "TOEIC / 単語",
+    category: "English / 単語",
     description: "会議調整や日程連絡でよく使う基本ビジネス英単語セット",
     sentences: [
       {
@@ -327,7 +327,7 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     genre: "toeic",
     tabMode: "func2",
     title: "契約・業務・顧客対応",
-    category: "TOEIC / 単語",
+    category: "English / 単語",
     description: "契約・注文・配送・問い合わせでよく使う基本ビジネス英単語セット",
     sentences: [
       {
@@ -383,7 +383,7 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     genre: "toeic",
     tabMode: "func3",
     title: "基本フレーズ（入門テスト用）",
-    category: "TOEIC / 熟語",
+    category: "English / 熟語",
     description: "動作確認しやすい短くて基本的な英語フレーズセット",
     sentences: [
       {
@@ -423,7 +423,7 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     genre: "toeic",
     tabMode: "func3",
     title: "日常・業務基本熟語（テスト用）",
-    category: "TOEIC / 熟語",
+    category: "English / 熟語",
     description: "日常や仕事でよく使う短い基本熟語セット",
     sentences: [
       {
@@ -463,7 +463,7 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     genre: "toeic",
     tabMode: "func3",
     title: "ビジネスメール頻出",
-    category: "TOEIC / 熟語",
+    category: "English / 熟語",
     description: "ビジネスメールや業務連絡でよく使う定型表現セット",
     sentences: [
       {
