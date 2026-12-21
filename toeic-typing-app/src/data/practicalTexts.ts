@@ -686,9 +686,9 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     id: "linux-f2-1",
     genre: "linux",
     tabMode: "func2",
-    title: "Linux基本用語（入門テスト用）",
-    category: "Linux / 単語",
-    description: "動作確認しやすい短いLinux基本単語セット",
+    title: "情報・IT 基本用語（入門）",
+    category: "情報・IT / 単語",
+    description: "ファイル・パス・権限など情報系統の短い基本単語セット",
     sentences: [
       {
         text: "file",
@@ -732,8 +732,8 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     id: "linux-f2-2",
     genre: "linux",
     tabMode: "func2",
-    title: "開発基本用語（入門テスト用）",
-    category: "Linux / 単語",
+    title: "開発基本用語（入門）",
+    category: "情報・IT / 単語",
     description: "プログラミングや開発で頻出する短い基本単語セット",
     sentences: [
       {
@@ -788,9 +788,9 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     id: "linux-f3-1",
     genre: "linux",
     tabMode: "func3",
-    title: "開発操作フレーズ（テスト用）",
-    category: "Linux / 熟語",
-    description: "動作確認しやすい短い開発操作フレーズセット",
+    title: "開発操作フレーズ（入門）",
+    category: "情報・IT / 熟語",
+    description: "開発・デバッグでよく使う短い英語フレーズセット",
     sentences: [
       {
         text: "run test",
@@ -828,8 +828,8 @@ export const PRACTICAL_TEXTS: PracticalText[] = [
     id: "linux-f3-2",
     genre: "linux",
     tabMode: "func3",
-    title: "コマンド操作表現（テスト用）",
-    category: "Linux / 熟語",
+    title: "コマンド操作表現（入門）",
+    category: "情報・IT / 熟語",
     description: "端末操作でよく使う短い英語フレーズセット",
     sentences: [
       {

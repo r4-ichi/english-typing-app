@@ -1,0 +1,397 @@
+/* ==========================================================================
+   PlayScreen.css - 回答画面（お題バナー・品詞バッジ・中央1行入力レーン）
+   ========================================================================== */
+
+/* コントローラーバー（最下部配置） */
+.longtext-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0.75rem 1.25rem;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+}
+
+.longtext-top-bar.longtext-bottom-bar {
+  margin-top: 0.25rem;
+}
+
+.longtext-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.longtext-bottom-hints {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn-submit-inline {
+  padding: 0.35rem 0.9rem;
+  font-size: 0.8rem;
+}
+
+/* 1行タイピング専用レイアウト */
+.single-stream-window {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  position: relative;
+}
+
+/* お題バナー（上部）：左モードバッジ・中央お題・右進捗 */
+.stream-translation-banner {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.75rem 1.1rem;
+  background-color: var(--bg-app);
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  border-left: 4px solid var(--char-caret);
+  min-height: 48px;
+}
+
+.stream-translation-banner .translation-badge {
+  justify-self: start;
+}
+
+.stream-translation-banner.is-en-to-ja-mode {
+  border-left-color: var(--char-caret);
+  background: linear-gradient(
+    90deg,
+    rgba(37, 99, 235, 0.08) 0%,
+    var(--bg-app) 100%
+  );
+}
+
+.stream-translation-banner.is-recall-mode {
+  border-left-color: #8b5cf6;
+  background: linear-gradient(
+    90deg,
+    rgba(139, 92, 246, 0.08) 0%,
+    var(--bg-app) 100%
+  );
+}
+
+.stream-translation-banner.is-recall-mode .translation-badge {
+  background-color: #7c3aed;
+}
+
+.stream-progress-pill {
+  justify-self: end;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  white-space: nowrap;
+}
+
+/* ヒント表示バー */
+.stream-hint-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 1rem;
+  background-color: var(--bg-app);
+  border: 1px dashed var(--char-caret);
+  border-radius: 8px;
+  font-size: 0.88rem;
+}
+
+.hint-bar-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--char-caret);
+  white-space: nowrap;
+}
+
+.hint-bar-text {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.hint-bar-text.hint-text-mono {
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+/* 入力補助（かなプレビュー）＆ 提出フィードバック行 */
+.typing-sub-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  min-height: 28px;
+}
+
+.en-ja-kana-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 6px;
+  background-color: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+}
+
+.kana-preview-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.kana-preview-value {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.kana-preview-value.is-empty {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.submit-feedback-banner {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--char-incorrect);
+}
+
+.submit-guide-note {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.translation-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background-color: var(--char-caret);
+  color: #ffffff;
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.translation-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.4;
+  transition: color 0.15s ease;
+}
+
+.prompt-inline-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.pos-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.16rem 0.52rem;
+  border-radius: 9999px;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.pos-badge.pos-noun {
+  background-color: rgba(37, 99, 235, 0.12);
+  color: #2563eb;
+  border: 1px solid rgba(37, 99, 235, 0.28);
+}
+
+[data-theme="slate"] .pos-badge.pos-noun {
+  color: #60a5fa;
+}
+
+.pos-badge.pos-verb {
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+[data-theme="slate"] .pos-badge.pos-verb {
+  color: #34d399;
+}
+
+.pos-badge.pos-adjective {
+  background-color: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+  border: 1px solid rgba(245, 158, 11, 0.32);
+}
+
+[data-theme="slate"] .pos-badge.pos-adjective {
+  color: #fbbf24;
+}
+
+.pos-badge.pos-adverb {
+  background-color: rgba(139, 92, 246, 0.14);
+  color: #7c3aed;
+  border: 1px solid rgba(139, 92, 246, 0.32);
+}
+
+[data-theme="slate"] .pos-badge.pos-adverb {
+  color: #a78bfa;
+}
+
+.pos-badge.pos-phrase {
+  background-color: var(--bg-card);
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+}
+
+/* ==========================================================================
+   1行入力ビューポート（中央表示）
+   ========================================================================== */
+.stream-conveyor-viewport {
+  position: relative;
+  width: 100%;
+  height: 92px;
+  background-color: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.03);
+}
+
+.stream-conveyor-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+/* 中央配置の1行文字列トラック */
+.stream-text-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  white-space: pre;
+  font-family: var(--font-mono);
+  font-size: var(--typing-char-font-size, 2rem);
+  letter-spacing: var(--typing-char-letter-spacing, 0.02em);
+  line-height: 1;
+}
+
+/* 1文字単位のスタイリング */
+.typing-char {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 70%;
+  min-width: var(--typing-char-min-width, 0.6em);
+  padding: 0 1px;
+  border-radius: 4px;
+  transition: color 0.1s ease, background-color 0.12s ease;
+}
+
+.typing-char.char-space {
+  min-width: var(--typing-space-min-width, 0.55em);
+}
+
+.typing-char.char-masked {
+  opacity: 0.35;
+  color: var(--text-muted);
+}
+
+.typing-char.char-masked.char-active-target {
+  opacity: 0.85;
+  color: var(--char-caret);
+}
+
+.typing-char.char-space.char-active-target::after {
+  content: "␣";
+  position: absolute;
+  bottom: 6px;
+  font-size: 0.9rem;
+  color: var(--char-space-marker-color, var(--char-caret));
+  opacity: 0.7;
+}
+
+.typing-char.char-draft {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.typing-char.char-untyped {
+  color: var(--text-primary);
+  opacity: 0.85;
+  background-color: transparent !important;
+  border-bottom: none !important;
+}
+
+.typing-char.char-active-target {
+  color: var(--text-primary);
+  font-weight: 700;
+  background-color: var(--char-target-bg);
+}
+
+.target-char-caret {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background-color: var(--char-caret);
+  border-radius: 2px;
+  animation: targetCaretPulse 0.9s infinite ease-in-out;
+}
+
+@keyframes targetCaretPulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scaleX(0.85);
+  }
+}
+
+.char-trailing-end {
+  width: 14px;
+}
+
+@media (max-width: 768px) {
+  .stream-text-track {
+    font-size: 1.5rem;
+  }
+
+  .longtext-top-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

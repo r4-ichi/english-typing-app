@@ -1,0 +1,293 @@
+/* ==========================================================================
+   StartScreen.css - タイピング開始画面（1px 実線グリッド・反転選択 UI）
+   ※ 角丸 0px、box-shadow なし、ピルなし、淡い青紫なし、浮き上がりホバーなし
+   ========================================================================== */
+
+.typing-start-screen {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+}
+
+/* 共通：四角い等幅タグ */
+.start-mono-tag,
+.start-key-tag {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 0.16rem 0.48rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+/* ヘッダー帯 */
+.start-header-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.2rem 1.35rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.start-header-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.start-header-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.start-screen-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.start-screen-desc {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.start-header-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.start-total-tag {
+  flex-shrink: 0;
+}
+
+/* セクション見出し帯 */
+.start-section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.42rem 1.35rem;
+  background-color: var(--bg-card);
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.start-section-keyhint {
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+.start-selected-mark {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 0.12rem 0.4rem;
+  border: 1px solid currentColor;
+  border-radius: 0;
+}
+
+/* 出題形式選択グリッド（1px 実線区切り・2列） */
+.start-mode-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.start-mode-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 1.25rem 1.35rem;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  border: none;
+  border-right: 1px solid var(--border-subtle);
+  border-radius: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.start-mode-option:last-child {
+  border-right: none;
+}
+
+.start-mode-option:hover:not(.is-selected) {
+  background-color: var(--bg-card);
+}
+
+.start-mode-option:focus-visible {
+  outline: 1px solid var(--text-primary);
+  outline-offset: -1px;
+}
+
+.start-mode-option-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.start-mode-label-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.start-mode-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: inherit;
+}
+
+.start-mode-desc {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.start-mode-preview {
+  width: 100%;
+  margin-top: 0.15rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background-color: transparent;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+.start-preview-prompt {
+  font-weight: 700;
+  color: inherit;
+}
+
+.start-preview-arrow,
+.start-preview-answer {
+  color: var(--text-muted);
+}
+
+/* 選択状態：背景と文字色の完全反転 */
+.start-mode-option.is-selected {
+  background-color: var(--text-primary);
+  color: var(--bg-app);
+}
+
+.start-mode-option.is-selected .start-key-tag {
+  border-color: var(--bg-app);
+  color: var(--bg-app);
+}
+
+.start-mode-option.is-selected .start-mode-desc,
+.start-mode-option.is-selected .start-preview-arrow,
+.start-mode-option.is-selected .start-preview-answer {
+  color: var(--bg-app);
+  opacity: 0.82;
+}
+
+.start-mode-option.is-selected .start-mode-preview {
+  border-color: var(--bg-app);
+}
+
+/* アクションコマンドバー（中央配置・大きめスタートボタン） */
+.start-command-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 1.5rem 1.35rem;
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--bg-app);
+}
+
+.start-cmd-btn {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.52rem 1rem;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  border: 1px solid var(--text-primary);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.start-cmd-btn:hover {
+  background-color: var(--bg-card);
+}
+
+.start-cmd-btn.is-active,
+.start-cmd-btn.is-primary {
+  background-color: var(--text-primary);
+  color: var(--bg-app);
+  border-color: var(--text-primary);
+}
+
+.start-cmd-btn.is-primary {
+  font-size: 1rem;
+  padding: 0.9rem 2.75rem;
+  min-width: min(100%, 340px);
+  letter-spacing: 0.04em;
+}
+
+.start-cmd-btn.is-primary:hover,
+.start-cmd-btn.is-active:hover {
+  opacity: 0.88;
+}
+
+/* フッターショートカット帯 */
+.start-shortcut-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  padding: 0.65rem 1.35rem;
+  background-color: var(--bg-card);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 768px) {
+  .start-mode-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .start-mode-option:first-child {
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .start-header-bar {
+    flex-direction: column;
+  }
+}
